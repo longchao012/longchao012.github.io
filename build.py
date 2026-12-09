@@ -178,7 +178,7 @@ def note_page(note, original):
   <header class="note-header">
     {topic_chip(note)}
     <h1>{title}</h1>
-    <p class="note-byline">Longchao · 飞书原文</p>
+    <p class="note-byline">Longchao</p>
   </header>
   <div class="reading-layout">
     <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul>{toc}</ul></nav></aside>
