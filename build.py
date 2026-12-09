@@ -59,7 +59,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=5">
+  <link rel="stylesheet" href="/assets/site.css?v=6">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -125,9 +125,13 @@ def homepage():
           <p>从一句「我们想上 AI」开始，用访谈、观察和样本收敛问题。</p>
           <div class="spotlight-flow" aria-hidden="true"><span>访谈</span><i></i><span>观察</span><i></i><span>抽样</span></div>
         </a>
-        <a class="hero-related" href="{SIMULATOR}">
+        <a class="hero-related hero-simulator" href="{SIMULATOR}">
           <span class="hero-initial" aria-hidden="true">练</span>
           <span><strong>项目沟通模拟器</strong><small>三轮客户对话，即可查看复盘</small></span>
+        </a>
+        <a class="hero-related hero-architecture" href="/notes/agent-platform/">
+          <span class="hero-initial" aria-hidden="true">AI</span>
+          <span><strong>企业级 Agent 架构</strong><small>控制面、沙箱与工作区</small></span>
         </a>
       </div>
     </section>
