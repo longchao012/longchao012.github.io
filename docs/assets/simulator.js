@@ -229,13 +229,21 @@ function drawReview(entry, answers) {
   const rounds = answers.map((choice, index) => {
     const [question, reply, gains, remark] = entry.rounds[index].options[choice];
     gains.forEach((gain, metric) => { scores[metric] = Math.min(25, scores[metric] + gain); });
-    const round = node("details", "", "review-round");
-    const top = node("summary", "");
-    top.append(node("strong", `第 ${index + 1} 轮`), node("span", question));
-    const context = node("div", "", "review-round-context");
-    context.append(node("h3", `客户 · ${entry.role}`), node("p", reply),
-      node("h3", "本轮点评"), node("p", remark));
-    round.append(top, context);
+    const round = node("article", "", "review-round");
+    const heading = node("header", "", "review-round-header");
+    heading.append(node("span", `第 ${index + 1} 轮`, "review-round-badge"),
+      node("h3", entry.rounds[index].goal));
+
+    const exchange = node("dl", "", "review-exchange");
+    const own = node("div", "", "review-voice self");
+    own.append(node("dt", "我的提问"), node("dd", question));
+    const customer = node("div", "", "review-voice customer");
+    customer.append(node("dt", `客户回应 · ${entry.role}`), node("dd", reply));
+    exchange.append(own, customer);
+
+    const feedback = node("div", "", "review-round-feedback");
+    feedback.append(node("h4", "本轮点评"), node("p", remark));
+    round.append(heading, exchange, feedback);
     return round;
   });
   const covered = [];

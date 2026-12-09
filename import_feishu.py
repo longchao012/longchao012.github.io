@@ -19,6 +19,7 @@ TAGS = set("p h2 h3 h4 h5 h6 strong b em i u s del mark span sub sup blockquote 
 VOID = {"hr", "br", "col", "img", "input"}
 SKIP = {"script", "style", "template", "iframe", "object", "svg"}
 PNG = b"\x89PNG\r\n\x1a\n"
+IMAGE_PLACEHOLDER = "飞书文档 - 图片"
 # Keep the old deep links working where their subjects map to original sections.
 ALIASES = {
     "agent-platform": {1: ("constraints",), 2: ("compute",), 3: ("credentials",),
@@ -121,6 +122,8 @@ class Article(HTMLParser):
             self.title_text.append(data)
         if not self.in_body or self.skip:
             return
+        if self.slug == "discovery" and data.strip() == IMAGE_PLACEHOLDER:
+            return
         if self.heading:
             self.heading_text.append(data)
         if self.heading != "h1":
@@ -137,6 +140,8 @@ class Article(HTMLParser):
         dest.write_bytes(bitmap)
         url = "/assets/original/" + dest.name
         alt = attrs.get("alt", "")
+        if self.slug == "discovery" and alt.strip() == IMAGE_PLACEHOLDER:
+            alt = ""
         width = int.from_bytes(bitmap[16:20], "big")
         height = int.from_bytes(bitmap[20:24], "big")
         image = attributes({"src": url, "alt": alt, "width": width, "height": height, "loading": "lazy"})
