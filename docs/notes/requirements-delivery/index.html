@@ -4,23 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fafbff">
-  <title>需求表达与文档交付 · Longchao 技术笔记</title>
+  <title>🗒️需求表达与文档交付 · Longchao 技术笔记</title>
   <meta name="description" content="把用户故事写成可验收的承诺，处理异常、变更和交接。">
-  <meta property="og:title" content="需求表达与文档交付 · Longchao 技术笔记">
+  <meta property="og:title" content="🗒️需求表达与文档交付 · Longchao 技术笔记">
   <meta property="og:description" content="把用户故事写成可验收的承诺，处理异常、变更和交接。">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://jczai.com/notes/requirements-delivery/">
   <link rel="canonical" href="https://jczai.com/notes/requirements-delivery/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span>Longchao<span class="brand-note">技术笔记</span></a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
     <nav aria-label="主导航">
       <a href="/#notes">技术笔记</a>
-      <a href="/#about">关于</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
       <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
     </nav>
   </div></header>
@@ -28,24 +29,63 @@
   <a class="back-link" href="/#notes">返回技术笔记</a>
   <header class="note-header">
     <span class="tag delivery">需求与交付</span>
-    <h1>需求表达与文档交付</h1>
-    <p class="note-byline">Longchao · 据飞书《需求表达与文档交付》整理</p>
+    <h1>🗒️需求表达与文档交付</h1>
+    <p class="note-byline">Longchao · 飞书原文</p>
   </header>
   <div class="reading-layout">
-    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#acceptance">为用户故事加上验收条件</a></li><li><a href="#exceptions">主流程之外，写明三个异常</a></li><li><a href="#prd">给 AI 功能补上边界</a></li><li><a href="#change">变更时同时更新验收</a></li></ul></nav></aside>
-    <article class="prose" aria-label="需求表达与文档交付">
-      <p>需求写到研发能实现、业务能验收、变更能追溯，才算完成了交接。AI 场景尤其需要把「准确」「完整」「有用」变成可以检查的结果。</p>
-<h2 id="acceptance">为用户故事加上验收条件</h2>
-<p>以工单摘要为例，用户故事说明谁需要读摘要、何时用、用来完成什么决策。验收条件则约定：取哪些历史工单，摘要必须保留哪些字段，由谁复核，缺字段或事实冲突时怎么处理。</p>
-<p>可把订单号、问题类型、处理动作列成必填字段。先抽样建立基线，再约定样本规模和通过阈值。固定评分口径，避免换人后标准跟着变。</p>
-<h2 id="exceptions">主流程之外，写明三个异常</h2>
-<p>至少覆盖输入缺失、模型无法可靠判断和上游服务不可用。每种异常都说明用户会看到什么、由谁接手、能否恢复原流程。交互里显示的完成状态应和后台可验证的状态一致。</p>
-<h2 id="prd">给 AI 功能补上边界</h2>
-<figure><a href="/assets/requirements-prd.png" aria-label="查看原图：AI 功能的评估、数据和人工接管设计"><img src="/assets/requirements-prd.png" alt="AI 功能的评估、数据和人工接管设计" width="1280" height="585" loading="lazy"></a><figcaption>AI 功能的评估、数据和人工接管设计</figcaption></figure>
-<p>在 PRD 里写清输入来源、权限范围、输出结构、人工确认条件和评估样本。把关键决策的责任人列出来，避免把原本需要业务审批的动作隐含交给模型。</p>
-<p>用 AI 协助起草时，逐条核对数据、约束和术语，尤其检查那些表面顺畅、实际没人承诺过的验收数字。</p>
-<h2 id="change">变更时同时更新验收</h2>
-<p>每次变更记录提出人、理由、影响和决定。规则理解更清楚时应更新样本；如果增加了新用户、新入口或新承诺，就一起更新范围、成本和验收。让需求文档、评估集和发布记录指向同一版行为。</p>
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">一、用户故事与用例：从&quot;我要什么&quot;到&quot;什么算做对了&quot;​</a></li><li><a href="#section-2">二、PRD 在 AI 场景中需要增加什么​</a></li><li><a href="#section-3">三、需求变更管理：区分&quot;学习&quot;与&quot;蔓延&quot;​</a></li><li><a href="#section-4">四、AI 辅助文档的校验底线​</a></li><li><a href="#section-5">五、本课交付物清单​</a></li><li><a href="#section-6">结语​</a></li></ul></nav></aside>
+    <article class="prose" aria-label="🗒️需求表达与文档交付">
+      <div class="original-content"><blockquote><p>​FDE 实战系列第三篇。上一篇把原始诉求翻译成了结构化需求，这一篇解决文档层的问题：怎么写，研发拿到能动手、业务拿到能验收、变更来了不失控。​​</p></blockquote>
+<span id="acceptance" class="section-anchor"></span><span id="exceptions" class="section-anchor"></span><h2 id="section-1">一、用户故事与用例：从"我要什么"到"什么算做对了"​</h2>
+<h3>用户故事在 AI 场景必须升级：加验收条件​</h3>
+<p>用户故事的经典格式"作为……我想要……以便……"在 AI 场景中往往不够用，因为它缺少了最关键的一项：<strong>什么算合格</strong>。​</p>
+<p>AI 场景的用户故事需要增加验收条件，且验收条件必须可操作。对比：​</p>
+<blockquote><p><strong>弱验收条件</strong>："AI 生成的摘要准确、完整。"​</p>
+<p><strong>可操作验收条件</strong>："随机抽取 30 条历史工单，AI 摘要需保留原始工单中的订单号、问题类型、处理动作三项字段，业务骨干审核通过率 ≥ 80%。"​</p></blockquote>
+<a class="original-image" href="/assets/original/requirements-delivery-7638fd9a9fe65d01.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/requirements-delivery-7638fd9a9fe65d01.png" alt="飞书文档 - 图片" width="1674" height="256" loading="lazy"></a>
+<p>弱验收条件的共同特征是<strong>形容词</strong>（准确、完整、好用），强验收条件的共同特征是<strong>三个数字</strong>：抽多少样本、检查什么字段、达到什么比例。​</p>
+<h3>用例：主流程一段，异常流程三段​</h3>
+<p>用例（Use Case）则更适合描述<strong>异常路径</strong>。AI 系统的价值往往体现在"正常路径之外"：​</p>
+<ul><li>•输入格式不规范时怎么办？​</li></ul>
+<ul><li>•模型置信度低时是否转人工？​</li></ul>
+<ul><li>•多轮交互中用户改口后系统如何响应？​</li></ul>
+<p><strong>用例的主流程只写一段，异常流程写三段</strong>——这是 AI 场景与确定性系统在文档层面的显著差异。确定性系统的异常是少数分支；AI 系统的异常是日常的一部分。​</p>
+<p>​</p>
+<span id="prd" class="section-anchor"></span><h2 id="section-2">二、PRD 在 AI 场景中需要增加什么​</h2>
+<p>传统 PRD 的"功能列表 + 页面流程 + 交互说明"结构，在 AI 场景中需要补充三个模块。​</p>
+<a class="original-image" href="/assets/original/requirements-delivery-9a25910a648dfa82.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/requirements-delivery-9a25910a648dfa82.png" alt="飞书文档 - 图片" width="1280" height="585" loading="lazy"></a>
+<p><strong>第一，评估集与通过标准。</strong> PRD 中应包含（或引用）领域评估集的构建方案：样本量、样本来源、标注规则、通过阈值。这不是测试阶段的事，是需求定义阶段的事。如果 PRD 里没有"什么叫对"，研发做出来的东西就没有对错标准，只能靠 Demo 观感判断。​</p>
+<p><strong>第二，数据与权限边界。</strong> 明确哪些数据可被系统访问、哪些字段不可出域、哪些结果需要脱敏后展示。企业的权限结构往往比技术文档复杂：同一份资料，对总部、分公司、项目组和外部供应商的可见范围可能完全不同。PRD 不写清这些，研发按"能查到就展示"实现，上线后触发合规问题。​</p>
+<p><strong>第三，人工接管设计。</strong> 低置信度输出如何识别、进入哪个审核队列、审核人的操作界面是什么、审核结果如何回流用于迭代。AI 系统的 PRD 如果不写接管路径，等于默认系统永远正确。​</p>
+<p>​</p>
+<span id="change" class="section-anchor"></span><h2 id="section-3">三、需求变更管理：区分"学习"与"蔓延"​</h2>
+<p>FDE 项目中，需求变更不可避免，且不全是坏事。​</p>
+<ul><li>•有些变更是<strong>学习的结果</strong>：原型上线后业务方看到实际效果，才意识到真正需要的是什么。这类变更应该被欢迎。​</li></ul>
+<ul><li>•另一些是<strong>范围蔓延</strong>：客户不断提出"顺便再加一个功能"，没有对应的基线调整和验收重定义。​</li></ul>
+<p>区分标准很简单：<strong>变更是否伴随验收指标或范围的重新确认。</strong>​</p>
+<a class="original-image" href="/assets/original/requirements-delivery-4cfd42f4f1e1f3ad.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/requirements-delivery-4cfd42f4f1e1f3ad.png" alt="飞书文档 - 图片" width="1125" height="1280" loading="lazy"></a>
+<p>如果业务方说"这个功能应该改成那样"，但拒绝讨论验收标准是否随之调整，就是蔓延信号。如果业务方说"我们原来以为要 A，看到原型后发现 B 更有用，我们愿意把验收指标从 X 改成 Y"，这是学习。​</p>
+<p><strong>处理方式</strong>：建立一个轻量的变更记录，每项变更记录三个字段——改什么、为什么改、对应哪个验收指标发生变化。没有第三项的变更，进入待定区，不在当前迭代中执行。​</p>
+<p>​</p>
+<h2 id="section-4">四、AI 辅助文档的校验底线​</h2>
+<p>AI 可以高效生成 PRD 初稿、用户故事模板、验收条件草案。但文档交付前，以下三项必须人工校验：​</p>
+<a class="original-image" href="/assets/original/requirements-delivery-6a3f80443dfd7b9f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/requirements-delivery-6a3f80443dfd7b9f.png" alt="飞书文档 - 图片" width="1280" height="689" loading="lazy"></a>
+<p><strong>每条验收条件是否可测量。</strong> 把 AI 写的"提升效率"改成"单条处理时间从 X 分钟降至 Y 分钟以内"——这个转换 AI 做不准确，因为基线数据在业务方手里。​</p>
+<p><strong>每个数据权限描述是否与安全评审结论一致。</strong> AI 不了解企业内部的权限政治，它生成的权限表看起来合理，但可能漏掉某个部门的特殊限制。​</p>
+<p>本文暂未被其它文档引用</p>
+<p><strong>异常流程是否覆盖了评估集中已知的失败模式。</strong> 评估集里标注为"不可接受"的输出类型，PRD 的异常流程中必须有对应的处理路径。​</p>
+<p>​</p>
+<h2 id="section-5">五、本课交付物清单​</h2>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 用户故事均附可操作验收条件（样本量 + 字段 + 通过率）​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 核心用例：主流程一段、异常流程 ≥3 段​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> PRD 包含评估集与通过标准、数据权限边界、人工接管设计三个新模块​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 变更记录机制就位（三字段，无验收对应的变更进待定区）​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> AI 生成内容经三项人工校验后才交付​​</li></ul>
+<p>​</p>
+<h2 id="section-6">结语​</h2>
+<p>需求文档的本质不是记录，而是<strong>对齐</strong>：让研发知道边界在哪，让业务知道验收什么，让未来的变更知道以什么为准绳。​</p>
+<p>三句话总结本课：<strong>验收条件写数字，不写形容词；异常流程写三段，不写一段；每条变更必须牵动一条验收指标，否则进待定区。</strong> 做到这三条，文档就同时具备了可施工性和可验收性。​</p>
+</div>
       <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/discovery/">需求调研与沟通澄清</a></li><li><a href="/notes/business-mapping/">业务梳理与需求分析</a></li></ul></section>
     </article>
   </div>

@@ -1,8 +1,8 @@
-"""Build the static Pages directory from article Markdown and site assets."""
+"""Build the static Pages directory from article originals and site assets."""
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-import re
+import json
 import shutil
 
 ROOT = Path(__file__).resolve().parent
@@ -10,14 +10,16 @@ OUT = ROOT / "docs"
 ORIGIN = "https://jczai.com"
 PROFILE = "https://github.com/longchao012"
 REPO = PROFILE + "/longchao012.github.io"
+ORIGINAL = ROOT / "content/original"
+SIMULATOR = "/simulator/"
+
+
 @dataclass(frozen=True)
 class Note:
     slug: str
     title: str
     summary: str
     category: str
-    source: str
-    subtitle: str = ""
 
     @property
     def url(self):
@@ -31,13 +33,13 @@ CATEGORIES = {
 }
 
 NOTES = (
-    Note("discovery", "需求调研与沟通澄清", "用访谈、现场观察和样本互证，把模糊的 AI 诉求变成可核对的问题。", "delivery", "需求调研与沟通澄清"),
-    Note("business-mapping", "业务梳理与需求分析", "画出实际流程和例外，从一组能判对错的样本界定 MVP。", "delivery", "业务梳理与需求分析"),
-    Note("requirements-delivery", "需求表达与文档交付", "把用户故事写成可验收的承诺，处理异常、变更和交接。", "delivery", "需求表达与文档交付"),
-    Note("model-selection", "技术方案与 AI 模型选型", "先跑通最小可验证链路，再比较模型、规则与 Agent 方案。", "engineering", "技术方案预判与 AI 模型选型"),
-    Note("legacy-systems", "梳理客户现有系统", "用访谈、资料和数据流画出现状地图，确定集成切口。", "engineering", "理解客户现有系统（Legacy 逆向与梳理）"),
-    Note("client-communication", "现场沟通与客户管理", "从访谈和范围协商到延期预警，把关键决定记录下来。", "people", "FDE 现场沟通与客户管理软技能"),
-    Note("agent-platform", "手脑分离与边界治理", "从控制面与执行面拆分出发，梳理临时算力、凭据、长任务和团队工作区的设计取舍。", "engineering", "手脑分离与边界治理：企业级 Agent 平台的总体架构设计", "企业级 Agent 平台的总体架构设计"),
+    Note("discovery", "需求调研与沟通澄清", "用访谈、现场观察和样本互证，把模糊的 AI 诉求变成可核对的问题。", "delivery"),
+    Note("business-mapping", "业务梳理与需求分析", "画出实际流程和例外，从一组能判对错的样本界定 MVP。", "delivery"),
+    Note("requirements-delivery", "需求表达与文档交付", "把用户故事写成可验收的承诺，处理异常、变更和交接。", "delivery"),
+    Note("model-selection", "技术方案预判与 AI 模型选型", "先跑通最小可验证链路，再比较模型、规则与 Agent 方案。", "engineering"),
+    Note("legacy-systems", "理解客户现有系统", "用访谈、资料和数据流画出现状地图，确定集成切口。", "engineering"),
+    Note("client-communication", "FDE 现场沟通与客户管理软技能", "从访谈和范围协商到延期预警，把关键决定记录下来。", "people"),
+    Note("agent-platform", "手脑分离与边界治理", "从控制面与执行面拆分出发，梳理临时算力、凭据、长任务和团队工作区的设计取舍。", "engineering"),
 )
 
 
@@ -52,19 +54,20 @@ def page(title, description, url, content):
   <meta name="description" content="{escape(description, quote=True)}">
   <meta property="og:title" content="{escape(title, quote=True)}">
   <meta property="og:description" content="{escape(description, quote=True)}">
-  <meta property="og:type" content="{'website' if url == '/' else 'article'}">
+  <meta property="og:type" content="{'website' if not url.startswith('/notes/') else 'article'}">
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span>Longchao<span class="brand-note">技术笔记</span></a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
     <nav aria-label="主导航">
       <a href="/#notes">技术笔记</a>
-      <a href="/#about">关于</a>
+      <a href="{SIMULATOR}">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
       <a class="nav-repo" href="{REPO}">GitHub</a>
     </nav>
   </div></header>
@@ -76,42 +79,6 @@ def page(title, description, url, content):
 </body>
 </html>
 """
-
-
-def inline(text):
-    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escape(text))
-
-
-def article_blocks(source):
-    """Render the small Markdown subset used by the notes."""
-    headings = []
-    blocks = []
-    for block in re.split(r"\n\s*\n", source.strip()):
-        if match := re.fullmatch(r"## (.+) \{#([a-z-]+)\}", block):
-            title, key = match.groups()
-            headings.append((title, key))
-            blocks.append(f'<h2 id="{key}">{escape(title)}</h2>')
-        elif match := re.fullmatch(r"!\[([^\]]+)\]\((/assets/[\w.-]+)\)", block):
-            alt, src = match.groups()
-            image_file = ROOT / "site" / src.lstrip("/")
-            with image_file.open("rb") as image:
-                header = image.read(24)
-            if header[:8] != b"\x89PNG\r\n\x1a\n":
-                raise ValueError(f"Expected a PNG image: {image_file}")
-            width = int.from_bytes(header[16:20], "big")
-            height = int.from_bytes(header[20:24], "big")
-            description = escape(alt, quote=True)
-            blocks.append(f'<figure><a href="{src}" aria-label="查看原图：{description}">'
-                          f'<img src="{src}" alt="{description}" width="{width}" height="{height}" loading="lazy">'
-                          f'</a><figcaption>{escape(alt)}</figcaption></figure>')
-        elif block.startswith("- "):
-            items = "".join(f"<li>{inline(line[2:])}</li>" for line in block.splitlines())
-            blocks.append(f"<ul>{items}</ul>")
-        elif block.startswith("```text\n") and block.endswith("\n```"):
-            blocks.append(f"<pre><code>{escape(block[8:-4])}</code></pre>")
-        else:
-            blocks.append(f"<p>{inline(block)}</p>")
-    return "\n".join(blocks), headings
 
 
 def topic_chip(note):
@@ -179,6 +146,10 @@ def homepage():
     <ul class="notes-grid">{cards}</ul>
     <div class="empty-state" hidden><p>没有找到符合条件的笔记。</p><button type="button" class="text-link" id="reset-search">查看全部笔记</button></div>
   </section>
+  <section class="sim-home shell" aria-labelledby="practice-title">
+    <div><h2 id="practice-title">项目沟通模拟器</h2><p>用三轮对话练习澄清问题、量化目标和界定试点。</p></div>
+    <a class="button primary" href="{SIMULATOR}">试一次沟通练习</a>
+  </section>
   <section id="about" class="about shell" aria-labelledby="about-title">
     <div>
       <h2 id="about-title">关于 Longchao</h2>
@@ -191,11 +162,11 @@ def homepage():
 """
 
 
-def note_page(note):
-    source = (ROOT / "content" / f"{note.slug}.md").read_text(encoding="utf-8")
-    article, headings = article_blocks(source)
-    toc = "".join(f'<li><a href="#{key}">{escape(heading)}</a></li>' for heading, key in headings)
-    subtitle = f'<p class="note-subtitle">{escape(note.subtitle)}</p>' if note.subtitle else ""
+def note_page(note, original):
+    article = (ORIGINAL / f"{note.slug}.html").read_text(encoding="utf-8")
+    toc = "".join(f'<li><a href="#{section["id"]}">{escape(section["title"])}</a></li>'
+                  for section in original["sections"])
+    title = escape(original["title"])
     links = [other for other in NOTES if other != note and other.category == note.category]
     if not links:
         links = [other for other in NOTES if other.slug == "discovery"]
@@ -205,13 +176,13 @@ def note_page(note):
   <a class="back-link" href="/#notes">返回技术笔记</a>
   <header class="note-header">
     {topic_chip(note)}
-    <h1>{escape(note.title)}</h1>{subtitle}
-    <p class="note-byline">Longchao · 据飞书《{escape(note.source)}》整理</p>
+    <h1>{title}</h1>
+    <p class="note-byline">Longchao · 飞书原文</p>
   </header>
   <div class="reading-layout">
     <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul>{toc}</ul></nav></aside>
-    <article class="prose" aria-label="{escape(note.title, quote=True)}">
-      {article}
+    <article class="prose" aria-label="{escape(original['title'], quote=True)}">
+      <div class="original-content">{article}</div>
       <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul>{related}</ul></section>
     </article>
   </div>
@@ -230,13 +201,18 @@ def build():
     shutil.copytree(ROOT / "site", OUT, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("._*", ".DS_Store"))
     write_file("index.html", page("Longchao 技术笔记", "企业 AI 落地、FDE 和 Agent 工程的个人技术笔记。", "/", homepage()))
+    originals = json.loads((ORIGINAL / "index.json").read_text(encoding="utf-8"))
     for note in NOTES:
+        original = originals[note.slug]
         write_file(f"notes/{note.slug}/index.html",
-                   page(f"{note.title} · Longchao 技术笔记", note.summary, note.url, note_page(note)))
+                   page(f"{original['title']} · Longchao 技术笔记", note.summary, note.url, note_page(note, original)))
+    simulator = (ROOT / "templates/simulator.html").read_text(encoding="utf-8")
+    write_file("simulator/index.html", page("项目沟通模拟器 · Longchao 技术笔记",
+               "在虚构项目中练习三轮客户沟通，并查看四维反馈和复盘。", SIMULATOR, simulator))
     write_file("404.html", page("页面未找到 · Longchao 技术笔记", "返回 Longchao 技术笔记首页。", "/404.html",
                                '<main class="shell missing" id="main"><h1>页面未找到</h1><p><a class="text-link" href="/">返回首页</a></p></main>'))
     write_file("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n")
-    locations = "".join(f'<url><loc>{ORIGIN}{url}</loc></url>' for url in ["/", *(note.url for note in NOTES)])
+    locations = "".join(f'<url><loc>{ORIGIN}{url}</loc></url>' for url in ["/", SIMULATOR, *(note.url for note in NOTES)])
     write_file("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                f'{locations}</urlset>\n')

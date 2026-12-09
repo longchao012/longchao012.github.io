@@ -4,23 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fafbff">
-  <title>技术方案与 AI 模型选型 · Longchao 技术笔记</title>
+  <title>🗒️技术方案预判与 AI 模型选型 · Longchao 技术笔记</title>
   <meta name="description" content="先跑通最小可验证链路，再比较模型、规则与 Agent 方案。">
-  <meta property="og:title" content="技术方案与 AI 模型选型 · Longchao 技术笔记">
+  <meta property="og:title" content="🗒️技术方案预判与 AI 模型选型 · Longchao 技术笔记">
   <meta property="og:description" content="先跑通最小可验证链路，再比较模型、规则与 Agent 方案。">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://jczai.com/notes/model-selection/">
   <link rel="canonical" href="https://jczai.com/notes/model-selection/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span>Longchao<span class="brand-note">技术笔记</span></a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
     <nav aria-label="主导航">
       <a href="/#notes">技术笔记</a>
-      <a href="/#about">关于</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
       <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
     </nav>
   </div></header>
@@ -28,26 +29,63 @@
   <a class="back-link" href="/#notes">返回技术笔记</a>
   <header class="note-header">
     <span class="tag engineering">系统与架构</span>
-    <h1>技术方案与 AI 模型选型</h1>
-    <p class="note-byline">Longchao · 据飞书《技术方案预判与 AI 模型选型》整理</p>
+    <h1>🗒️技术方案预判与 AI 模型选型</h1>
+    <p class="note-byline">Longchao · 飞书原文</p>
   </header>
   <div class="reading-layout">
-    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#mechanism">给每一步选择足够的机制</a></li><li><a href="#evaluation">对模型用同一批数据测四件事</a></li><li><a href="#slice">用一条最小链路验证假设</a></li><li><a href="#decision">输出一个能复查的决策</a></li></ul></nav></aside>
-    <article class="prose" aria-label="技术方案与 AI 模型选型">
-      <p>选型从一步业务判断开始。把判断拆细之后，往往能把确定性步骤交给规则或工作流，把真正依赖语义的部分留给模型。</p>
-<h2 id="mechanism">给每一步选择足够的机制</h2>
-<figure><a href="/assets/model-mechanisms.png" aria-label="查看原图：比较规则、传统模型、RAG 与 Agent 的适用条件"><img src="/assets/model-mechanisms.png" alt="比较规则、传统模型、RAG 与 Agent 的适用条件" width="1280" height="382" loading="lazy"></a><figcaption>比较规则、传统模型、RAG 与 Agent 的适用条件</figcaption></figure>
-<ul><li><strong>规则和查询。</strong> 适合条件明确、结果可复核、输入结构稳定的步骤。</li><li><strong>模型与检索。</strong> 适合理解自然语言、做分类或根据资料生成可引用的摘要。</li><li><strong>带工具的 Agent。</strong> 适合需要根据中间结果选择下一步的场景。上线前应明确工具权限、停止条件和人工接管。</li></ul>
-<p>比如流失预警可以用已有评分加阈值路由；客服摘要可以先检索并约束输出字段。先用代表样本证明更复杂的机制带来的收益，再决定是否加入。</p>
-<h2 id="evaluation">对模型用同一批数据测四件事</h2>
-<p>在相同输入、输出要求和评估样本下，比较业务正确率、尾部延迟、单位任务成本、上线运维负担。单独记录低质量样本和边界样本的表现，不用平均值掩盖高代价错误。</p>
-<p>数据权限是约束条件。先确认任务允许哪些数据进入哪一类服务，再比较可行方案。</p>
-<h2 id="slice">用一条最小链路验证假设</h2>
-<p>工单摘要可以先做「人工提供工单 → 生成结构化摘要 → 人工复核」。这条链路能验证模型能否稳定保留事实，以及节省的时间是否超过复核成本。验证后再接入数据同步、历史检索和工作流集成。</p>
-<p>架构草图应标出数据从哪来、交给谁、在何处存储，失败如何回退。画清每个组件承担的责任，就能比较两个方案的成本。</p>
-<h2 id="decision">输出一个能复查的决策</h2>
-<p>把候选方案、同一批评估样本、结果、失败示例、上线前待验证的问题放在一起。团队重新评估时，应能重复测试并理解当初为什么选了这一版。</p>
-      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/legacy-systems/">梳理客户现有系统</a></li><li><a href="/notes/agent-platform/">手脑分离与边界治理</a></li></ul></section>
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">一、从需求到技术方案的映射：不要默认用 Agent​</a></li><li><a href="#section-2">二、模型选型：四个维度与一条红线​</a></li><li><a href="#section-3">三、架构选型：从&quot;最小切片&quot;开始，而非从&quot;目标架构&quot;开始​</a></li><li><a href="#section-4">六、本课交付物清单​</a></li><li><a href="#section-5">结语​</a></li></ul></nav></aside>
+    <article class="prose" aria-label="🗒️技术方案预判与 AI 模型选型">
+      <div class="original-content"><blockquote><p>​FDE 实战系列第四篇。需求已经结构化，这一篇决定"怎么做"：机制怎么选、模型怎么挑、架构从哪里切第一刀。​​</p></blockquote>
+<p>​</p>
+<span id="mechanism" class="section-anchor"></span><h2 id="section-1">一、从需求到技术方案的映射：不要默认用 Agent​</h2>
+<p>FDE 的一个常见错误是"手里有锤子，看什么都是钉子"。2025—2026 年的 Agent 热潮让很多项目在需求阶段就预设了"多智能体架构"，但实际业务中大量环节更适合确定性方案。​</p>
+<p>一个实用的判断框架是<strong>最小充分机制原则</strong>：对每一个需要"判断"的环节，按以下顺序评估，选择能满足需求的<strong>最轻量机制</strong>。​</p>
+<a class="original-image" href="/assets/original/model-selection-bc6154a6364435bd.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/model-selection-bc6154a6364435bd.png" alt="飞书文档 - 图片" width="1280" height="382" loading="lazy"></a>
+<a class="original-image" href="/assets/original/model-selection-a9524462b70a6867.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/model-selection-a9524462b70a6867.png" alt="飞书文档 - 图片" width="1280" height="466" loading="lazy"></a>
+<p>越往右成本越高、不确定性越大。<strong>能用左边的机制解决，就不要用右边</strong>——不是因为右边不先进，而是因为每上一级，评估、护栏和失败处理的复杂度都会翻倍。​</p>
+<h3>两个场景的对照​</h3>
+<a class="original-image" href="/assets/original/model-selection-f068d85c15e92855.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/model-selection-f068d85c15e92855.png" alt="飞书文档 - 图片" width="1280" height="334" loading="lazy"></a>
+<p>一个"流失预警"场景可能只需要：经典 ML 评分 + 确定性路由（高分进入人工回访队列）+ 可选的模型解释生成。<strong>不需要 Agent，因为决策路径是固定的。</strong>​</p>
+<p>而一个"根因分析"场景——比如半导体验证中诊断芯片测试失败的原因——需要模型在多个假设之间进行判断，Agent 或多步推理才可能是合适的。​</p>
+<p>​</p>
+<span id="evaluation" class="section-anchor"></span><h2 id="section-2">二、模型选型：四个维度与一条红线​</h2>
+<p>模型选型不是"哪个分高选哪个"。四个核心维度，权重取决于场景：​</p>
+<a class="original-image" href="/assets/original/model-selection-2a1c858cf45c6ad4.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/model-selection-2a1c858cf45c6ad4.png" alt="飞书文档 - 图片" width="1280" height="620" loading="lazy"></a>
+<p><strong>能力匹配度。</strong> 不是通用 benchmark 分数，而是<strong>在你的评估集上的表现</strong>。一个模型在 MMLU 上得分更高，但在你的 50 条标注样本上通过率更低，就不该选它。评估集是选型的唯一裁判。​</p>
+<p><strong>成本结构。</strong> 闭源 API 按 token 计费，长期运行成本 = 日均调用量 × 平均 token 数 × 单价；开源/私有化部署有固定算力成本，但边际调用成本低。一个简单的判断：如果日均调用超过一定量级，私有化部署的固定成本可能低于 API 的累计费用。​</p>
+<p><strong>延迟要求。</strong> 实时交互场景（如客服坐席辅助）对首 token 延迟敏感，可能需要更小/更快的模型或流式输出方案；离线批处理场景（如批量生成测试用例）对延迟不敏感，可以优先考虑能力更强的模型。​</p>
+<p><strong>数据合规与部署约束。</strong> 涉及客户数据、商业机密的场景，数据出域往往是硬约束。FDE 需要按环节判断：哪些调用可以走云 API，哪些必须私有化部署。​</p>
+<p><strong>一条选型红线：生产系统不应赌单一模型供应商。</strong> 设计上应支持模型路由或至少双模型热备，避免供应商变更、限流或价格调整导致系统不可用。​</p>
+<p>​</p>
+<span id="slice" class="section-anchor"></span><h2 id="section-3">三、架构选型：从"最小切片"开始，而非从"目标架构"开始​</h2>
+<p>技术架构设计中最危险的做法，是在第一天画出完整的目标架构图，然后试图按图施工。FDE 的做法相反：<strong>定义一个能在真实环境中跑通端到端的最小切片，先让它工作，再根据实际暴露的边界和约束扩展。</strong>​</p>
+<h3>最小切片的选取标准​</h3>
+<ul><li>•覆盖一个完整的 <strong>输入 → 处理 → 输出</strong> 循环；​</li></ul>
+<ul><li>•使用<strong>真实数据</strong>（或脱敏后真实数据）；​</li></ul>
+<ul><li>•包含至少一个业务方可以判断"对/错"的输出；​</li></ul>
+<ul><li>•不依赖尚未获批的接口或权限。​</li></ul>
+<h3>以"工单摘要"为例的扩展路径​</h3>
+<a class="original-image" href="/assets/original/model-selection-eb137f31249cc84f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/model-selection-eb137f31249cc84f.png" alt="飞书文档 - 图片" width="1322" height="256" loading="lazy"></a>
+<p>最小切片可以是：从历史工单库导出 50 条记录 → 调用模型生成摘要 → 在简单界面中展示摘要与原文对照 → 由两名业务骨干标注"可用/不可用"。这个切片不涉及实时接口、不涉及权限系统、不涉及生产部署，但它验证了最核心的假设：<strong>模型能否在该场景下产出业务方接受的结果。</strong>​</p>
+<p>如果这个切片跑不通，目标架构画得再漂亮也没有意义。如果跑通了，再逐步增加：接实时数据源 → 加权限控制 → 接入现有工单系统 → 设计人工接管队列。<strong>每一步都以上一步验证通过为前提。</strong>​</p>
+<h3>健康的架构图长什么样​</h3>
+<p>本文暂未被其它文档引用</p>
+<p>架构设计文档中应明确标注<strong>哪些环节是确定性的、哪些是概率性的、边界在哪里</strong>：​</p>
+<a class="original-image" href="/assets/original/model-selection-771e912e056b9050.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/model-selection-771e912e056b9050.png" alt="飞书文档 - 图片" width="1403" height="256" loading="lazy"></a>
+<p>一个健康的 AI 系统架构图，应该能让人一眼看出：<strong>规则引擎在哪一层、模型调用在哪一层、人工审核在哪一层、失败时数据往哪流。</strong> 如果图中所有框都标着"AI Agent"，这个架构大概率还没有想清楚。​</p>
+<p>​</p>
+<span id="decision" class="section-anchor"></span><h2 id="section-4">六、本课交付物清单​</h2>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 每个判断环节的最小充分机制评估记录（含不适用信号确认）​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 模型选型四维对比表（以自有评估集结果为能力依据）​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 模型路由/双热备设计说明（红线确认）​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 最小切片定义（四条标准逐项核对）+ 分步扩展计划​</li></ul>
+<ul><li><input type="checkbox" disabled="" aria-label="原文检查项"> 架构图已区分确定性/概率性层，标注失败数据流向​​</li></ul>
+<p>​</p>
+<h2 id="section-5">结语​</h2>
+<p>技术方案阶段的全部判断，可以压缩成三句话：<strong>机制选最轻的够用者，模型让评估集当裁判，架构从最小切片长出来。</strong>​</p>
+<p>Agent 不是错，错的是把 Agent 当默认答案；目标架构不是错，错的是第一天就按图施工。FDE 在技术上的克制，恰恰是项目最大的加速器——因为省下来的复杂度，都会变成后面评估和交付的速度。​</p>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/legacy-systems/">理解客户现有系统</a></li><li><a href="/notes/agent-platform/">手脑分离与边界治理</a></li></ul></section>
     </article>
   </div>
 </main>
