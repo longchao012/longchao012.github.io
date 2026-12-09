@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs"
 ORIGIN = "https://jczai.com"
 PROFILE = "https://github.com/longchao012"
+EMAIL = "longchao012@163.com"
 REPO = PROFILE + "/longchao012.github.io"
 ORIGINAL = ROOT / "content/original"
 SIMULATOR = "/simulator/"
@@ -186,6 +187,7 @@ def homepage():
     <div>
       <h2 id="about-title">关于 Longchao</h2>
       <p>我关注企业里的 AI 系统怎样从原型走到可交付、可维护。这里记录我对 Agent 工程、系统边界和 FDE 交付的思考。</p>
+      <p>邮箱 <a class="text-link" href="mailto:{EMAIL}">{EMAIL}</a></p>
     </div>
     <a class="button secondary" href="{PROFILE}">我的 GitHub</a>
   </section>
