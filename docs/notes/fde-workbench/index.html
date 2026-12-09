@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>FDE 工作台搭建实战：从零构建一套 AI 工程交付环境 · Longchao 技术笔记</title>
+  <meta name="description" content="从开发环境、MCP 和 Skills 到测试评估与本地部署，搭建 AI 工程交付环境。">
+  <meta property="og:title" content="FDE 工作台搭建实战：从零构建一套 AI 工程交付环境 · Longchao 技术笔记">
+  <meta property="og:description" content="从开发环境、MCP 和 Skills 到测试评估与本地部署，搭建 AI 工程交付环境。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/fde-workbench/">
+  <link rel="canonical" href="https://jczai.com/notes/fde-workbench/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=7">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a href="/#notes">技术笔记</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <a class="back-link" href="/#notes">返回技术笔记</a>
+  <header class="note-header">
+    <span class="tag engineering">系统与架构</span>
+    <h1>FDE 工作台搭建实战：从零构建一套 AI 工程交付环境</h1>
+    <p class="note-byline">Longchao</p>
+  </header>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">一、什么是 FDE 工作台？​</a></li><li><a href="#section-2">二、FDE 工作台整体架构​</a></li><li><a href="#section-3">三、第一步：搭建基础开发环境​</a></li><li><a href="#section-4">四、第二步：搭建 AI 编程工作环境​</a></li><li><a href="#section-5">五、第三步：搭建 FDE 项目目录​</a></li><li><a href="#section-6">六、第四步：配置 MCP 和 Skills​</a></li><li><a href="#section-7">七、第五步：配置项目测试与评估环境​</a></li><li><a href="#section-8">八、第六步：搭建本地运行与部署环境​</a></li><li><a href="#section-9">九、实战：用 FDE 工作台搭建一个智能客服项目​</a></li><li><a href="#section-10">十、FDE 工作台最终应该具备什么能力？​</a></li></ul></nav></aside>
+    <article class="prose" aria-label="FDE 工作台搭建实战：从零构建一套 AI 工程交付环境">
+      <div class="original-content"><h2 id="section-1">一、什么是 FDE 工作台？​</h2>
+<p>FDE（Forward Deployed Engineer）需要深入企业业务现场，将 AI 技术转化为可以实际运行的业务系统。与传统软件开发相比，FDE 的工作不仅包括代码编写，还涉及需求调研、业务流程分析、技术方案设计、AI Agent 开发、数据接入、系统测试以及项目部署。​</p>
+<p>因此，FDE 需要一套相对完整的工作环境，将项目管理、AI 辅助开发、知识管理、工具调用和工程交付串联起来。​</p>
+<p>这里所说的 FDE 工作台，并不是某一个独立的软件，而是一套由开发工具、AI 编程工具、项目文档、工程框架和测试工具组成的协同工作环境。​</p>
+<p>一套成熟的 FDE 工作台，需要解决五个核心问题：​</p>
+<ul><li>•项目资料如何统一管理，避免需求、代码和技术方案分散。​</li></ul>
+<ul><li>•如何利用 AI 编程工具提高开发效率。​</li></ul>
+<ul><li>•如何通过 MCP、Skills 等机制扩展 Agent 的执行能力。​</li></ul>
+<ul><li>•如何对 AI 应用进行调试、评估和质量控制。​</li></ul>
+<ul><li>•如何将本地开发成果转化为可部署、可维护的企业应用。​</li></ul>
+<p>本教程以 Windows 环境为例，使用 VS Code、Python、Git、AI 编程助手和 Docker 搭建一套通用 FDE 工作台。不同工具可以根据企业实际技术栈替换。​</p>
+<h2 id="section-2">二、FDE 工作台整体架构​</h2>
+<p>在正式安装工具之前，首先需要理解整个工作台的组成。​</p>
+<p>一套基础的 FDE 工作台可以划分为六个层次。​</p>
+<p><strong>第一层：开发基础环境</strong>​</p>
+<p>负责提供基础的代码编写、运行和版本管理能力，包括 VS Code、Python、Git 和终端。​</p>
+<p><strong>第二层：AI 编程环境</strong>​</p>
+<p>负责将自然语言需求转化为代码，包括 Claude Code、Cursor 或其他 AI Coding 工具。FDE 可以利用它们进行项目分析、代码生成、重构和调试。​</p>
+<p><strong>第三层：项目上下文管理</strong>​</p>
+<p>负责保存项目背景、业务需求、技术架构、开发规范和任务进度，让 AI 在不同开发阶段能够理解项目。​</p>
+<p><strong>第四层：工具与能力扩展</strong>​</p>
+<p>通过 MCP 和 Skills 扩展 Agent 的能力，使其能够访问数据库、读取文件、调用接口、执行特定工作流程。​</p>
+<p><strong>第五层：测试与评估环境</strong>​</p>
+<p>负责验证系统是否真正满足业务要求，包括单元测试、接口测试、Agent 评估、RAG 评估和安全测试。​</p>
+<p><strong>第六层：部署与运维环境</strong>​</p>
+<p>负责将项目从本地环境迁移到服务器或企业环境，涉及 Docker、环境变量、日志、监控和持续交付。​</p>
+<p>这六层共同构成 FDE 从需求分析到项目交付的基础工作环境。​</p>
+<p>本文暂未被其它文档引用</p>
+<h2 id="section-3">三、第一步：搭建基础开发环境​</h2>
+<h3>3.1 安装 VS Code​</h3>
+<p>VS Code 是整个工作台的基础开发工具，主要负责代码编辑、项目文件管理、终端操作和插件扩展。​</p>
+<p>安装完成后，建议配置以下插件：​</p>
+<ul><li>•Python：提供 Python 代码运行、调试和智能提示。​</li></ul>
+<ul><li>•Pylance：提供 Python 类型检查和代码补全。​</li></ul>
+<ul><li>•GitLens：查看代码修改历史和版本差异。​</li></ul>
+<ul><li>•Docker：管理容器和镜像。​</li></ul>
+<ul><li>•REST Client：直接在编辑器中调试 HTTP 接口。​</li></ul>
+<ul><li>•Markdown All in One：提高项目文档编写效率。​</li></ul>
+<p>对于 FDE 来说，VS Code 不仅是代码编辑器，也是项目资料、开发任务和技术文档的统一入口。​</p>
+<h3>3.2 安装 Python​</h3>
+<p>Python 是当前 AI 应用开发中最常用的语言之一，适合构建 API 服务、RAG 系统、Agent 工作流以及数据处理程序。​</p>
+<p>安装 Python 3.11 或兼容项目要求的版本后，在终端执行：​</p>
+<pre><code>代码块​Plain Text</code></pre>
+<p>如果能够正确显示版本号，说明基础环境已经配置完成。​</p>
+<p>接下来创建一个项目专属虚拟环境：​</p>
+<pre><code>代码块​Plain Textpython -m venv .venv​</code></pre>
+<p>Windows 激活环境：​</p>
+<pre><code>代码块​Plain Text.venv\Scripts\activate​</code></pre>
+<p>macOS/Linux 激活环境：​</p>
+<pre><code>代码块​Plain Textsource .venv/bin/activate​</code></pre>
+<p>虚拟环境可以隔离不同项目的 Python 依赖，避免不同项目使用不同版本的库时产生冲突。​</p>
+<h3>3.3 安装 Git​</h3>
+<p>Git 用于管理代码版本，是企业项目协作和工程交付的基础工具。​</p>
+<p>安装完成后，配置个人信息：​</p>
+<pre><code>代码块​Plain Textgit config --global user.name "Your Name"​git config --global user.email "your@email.com"​</code></pre>
+<p>初始化项目：​</p>
+<pre><code>代码块​Plain Textgit init​</code></pre>
+<p>完成第一次提交：​</p>
+<pre><code>代码块​Plain Textgit add .​git commit -m "Initial project setup"​</code></pre>
+<p>在 FDE 项目中，Git 不仅用于保存代码，还应该用于记录每次功能修改、Bug 修复和版本迭代，方便后续回溯问题。​</p>
+<h2 id="section-4">四、第二步：搭建 AI 编程工作环境​</h2>
+<p>AI 编程工具是 FDE 工作台的重要组成部分。​</p>
+<p>传统开发模式下，工程师需要自行完成需求理解、代码编写、接口调试和问题排查。引入 AI Coding Agent 后，可以将一部分工作交给 Agent 执行，由 FDE 负责提供上下文、明确任务边界、审核代码和验证结果。​</p>
+<h3>4.1 让 AI 理解项目​</h3>
+<p>AI 编程工具最容易出现的问题，并不是代码生成能力不足，而是缺少项目上下文。​</p>
+<p>例如，直接告诉 AI：​</p>
+<p>帮我开发一个企业智能客服系统。​</p>
+<p>AI 虽然能够生成代码，但它并不知道企业的业务流程、数据结构、接口规范和权限要求，生成的结果很可能与真实项目不匹配。​</p>
+<p>因此，在正式开发之前，FDE 应该先准备项目上下文文件。​</p>
+<p>推荐使用以下文档：​</p>
+<p><strong>PROJECT.md：项目说明</strong>​</p>
+<p>记录项目目标、业务背景、核心功能、技术选型和运行方式。​</p>
+<p><strong>ARCHITECTURE.md：技术架构</strong>​</p>
+<p>记录系统模块、服务之间的关系、数据库设计和核心技术方案。​</p>
+<p><strong>REQUIREMENTS.md：需求文档</strong>​</p>
+<p>记录业务需求、用户角色、功能边界和验收标准。​</p>
+<p><strong>TASKS.md：开发任务</strong>​</p>
+<p>记录当前开发进度、待处理问题和下一步计划。​</p>
+<p><strong>AGENTS.md 或 CLAUDE.md：AI 开发规范</strong>​</p>
+<p>记录 AI 编程助手需要遵循的规则，例如代码规范、禁止修改的文件、测试要求和提交要求。不同工具使用的上下文文件名称可能不同，应根据工具的官方约定配置。​</p>
+<p>这样，AI 就能够在项目上下文的基础上开展开发，而不是每次都从零理解需求。​</p>
+<h2 id="section-5">五、第三步：搭建 FDE 项目目录​</h2>
+<p>项目目录是工作台的基础管理结构。建议使用统一的项目组织方式，将需求、文档、代码、测试和部署文件分开管理。​</p>
+<p>下面以一个企业智能客服 Agent 项目为例：​</p>
+<pre><code>代码块​Plain Textfde-customer-service/​│​├── docs/                    # 项目文档​│   ├── requirements.md      # 业务需求​</code></pre>
+<p>这套结构的重点是将项目开发与项目管理结合起来。​</p>
+<p>例如，当 FDE 需要修改客服 Agent 的订单查询功能时，可以先查看 docs 中的业务规则，再检查 agents 中的执行逻辑，最后通过 tests 和 evals 验证修改结果。​</p>
+<p>项目目录不只是文件分类，而是 AI 开发助手理解整个项目的重要上下文来源。​</p>
+<h2 id="section-6">六、第四步：配置 MCP 和 Skills​</h2>
+<p>当 AI 编程助手能够理解项目后，下一步就是扩展它的执行能力。​</p>
+<p>这里需要理解 MCP 和 Skills 的区别。​</p>
+<p>MCP 主要解决 Agent 如何连接外部工具和数据的问题。例如，让 Agent 访问数据库、读取 GitHub 仓库、查询文件或调用企业内部服务。​</p>
+<p>Skills 主要解决 Agent 如何按照特定方法完成任务的问题。例如，如何编写接口文档、如何执行代码审查、如何完成 RAG 评估。​</p>
+<p>在 FDE 工作台中，可以根据实际项目配置以下能力：​</p>
+<p><strong>MCP 工具接入</strong>​</p>
+<ul><li>•文件系统 MCP：访问指定项目文件。​</li></ul>
+<ul><li>•GitHub MCP：读取仓库、Issue 和 Pull Request。​</li></ul>
+<ul><li>•数据库 MCP：在授权范围内查询数据库。​</li></ul>
+<ul><li>•企业业务 MCP：连接企业内部 API 和业务系统。​</li></ul>
+<p><strong>Skills 能力配置</strong>​</p>
+<ul><li>•项目需求分析 Skill：根据业务资料整理需求。​</li></ul>
+<ul><li>•PRD 编写 Skill：按照统一模板生成产品需求文档。​</li></ul>
+<ul><li>•代码审查 Skill：检查代码规范和潜在问题。​</li></ul>
+<ul><li>•RAG 评估 Skill：执行检索和生成质量评估。​</li></ul>
+<ul><li>•项目交付 Skill：整理部署文档和交付清单。​</li></ul>
+<p>需要注意，MCP 和 Skills 并不是安装得越多越好。企业项目应该遵循最小权限原则，尤其是数据库、文件系统和生产环境工具，需要设置明确的访问范围和人工确认机制。​</p>
+<h2 id="section-7">七、第五步：配置项目测试与评估环境​</h2>
+<p>FDE 不能只关注 AI 是否能够生成代码，更需要关注最终系统是否能够稳定完成业务任务。​</p>
+<p>因此，工作台中必须包含测试与评估体系。​</p>
+<p>以企业智能客服为例，可以从三个层面建立测试环境。​</p>
+<p><strong>第一层：软件工程测试</strong>​</p>
+<p>使用 Pytest 验证代码和接口是否符合预期。​</p>
+<p>安装：​</p>
+<pre><code>代码块​Plain Textpip install pytest​</code></pre>
+<p>执行测试：​</p>
+<pre><code>代码块​Plain Textpytest tests/​</code></pre>
+<p><strong>第二层：Agent 任务测试</strong>​</p>
+<p>准备一组真实业务问题，例如：​</p>
+<ul><li>•用户询问商品价格，Agent 是否能够正确查询商品信息？​</li></ul>
+<ul><li>•用户要求查询订单，Agent 是否能够正确调用订单接口？​</li></ul>
+<ul><li>•用户要求取消订单，Agent 是否能够验证权限并执行操作？​</li></ul>
+<ul><li>•用户提出无法回答的问题，Agent 是否能够合理拒绝或转人工？​</li></ul>
+<p><strong>第三层：AI 效果评估</strong>​</p>
+<p>针对不同 AI 应用建立对应的评价指标。​</p>
+<p>对于 RAG 系统，需要关注检索召回率、上下文相关性、答案忠实度和答案正确性。​</p>
+<p>对于 Agent 系统，需要关注任务成功率、工具调用准确率、执行步骤、异常恢复能力和任务完成成本。​</p>
+<p>测试数据应该尽可能来源于真实业务场景，并保留标准答案和预期执行结果。每次修改 Prompt、模型、工具或工作流后，都应重新运行测试集，避免功能优化导致其他场景退化。​</p>
+<h2 id="section-8">八、第六步：搭建本地运行与部署环境​</h2>
+<p>当项目完成开发和测试后，就需要考虑如何运行和部署。​</p>
+<p>FDE 可以使用 Docker 将应用及其运行依赖封装成镜像，降低本地环境与企业服务器之间的环境差异。​</p>
+<p>首先安装 Docker Desktop，然后在项目中创建 Dockerfile：​</p>
+<pre><code>代码块​Plain TextFROM python:3.11-slim​​WORKDIR /app​​COPY requirements.txt .​​RUN pip install --no-cache-dir -r requirements.txt​​COPY . .​</code></pre>
+<p>构建镜像：​</p>
+<pre><code>代码块​Plain Textdocker build -t fde-customer-service .​</code></pre>
+<p>运行容器：​</p>
+<pre><code>代码块​Plain Textdocker run -p 8000:8000 --env-file .env fde-customer-service​</code></pre>
+<p>这里需要特别注意，真实项目中的 API Key、数据库密码等敏感信息不能直接写入代码或 Docker 镜像，而应该通过环境变量或企业密钥管理服务注入。​</p>
+<p>完成本地验证后，再根据企业实际环境选择云服务器、容器平台或 Kubernetes 等部署方案。​</p>
+<h2 id="section-9">九、实战：用 FDE 工作台搭建一个智能客服项目​</h2>
+<p>前面的步骤解决的是工作环境搭建问题，下面通过一个小型项目，将整套工作台串联起来。​</p>
+<p><strong>项目背景：企业需要一个能够查询商品和订单信息的智能客服 Agent。</strong>​</p>
+<p>项目目标是让用户通过自然语言提出问题，Agent 能够识别意图、调用真实业务接口，并返回准确结果。​</p>
+<h3>第一步：建立项目需求​</h3>
+<p>首先在 docs/requirements.md 中写入：​</p>
+<pre><code>代码块​Plain Text# 智能客服项目需求​​## 项目目标​构建一个能够处理商品咨询和订单查询的 AI 客服。​​## 核心功能​1. 商品信息查询​2. 订单状态查询​3. 售前问题回答​4. 无法处理时转人工​​## 业务约束​1. 订单查询必须验证用户身份​2. 不允许直接修改真实订单数据​3. 商品信息必须来自业务数据库​4. 无法确认的信息不能编造​</code></pre>
+<h3>第二步：让 AI 编程助手理解项目​</h3>
+<p>将需求文档交给 AI Coding Agent，并要求它先分析项目，再提出技术实现方案。​</p>
+<p>示例指令：​</p>
+<pre><code>代码块​Plain Text请先阅读项目中的 README.md、​requirements.md 和 architecture.md。​​你现在需要帮助我开发一个企业智能客服 Agent。​​暂时不要编写代码。​​请先完成：​1. 分析业务需求​2. 拆解系统功能模块​3. 设计 Agent 执行流程​4. 设计商品查询和订单查询接口​5. 提出技术实现方案​6. 整理开发任务清单​​如果需求存在不明确的地方，​请先提出问题，不要自行假设。​</code></pre>
+<p>这一步的核心是先让 AI 理解业务，再进入代码开发，避免直接生成一套与企业需求脱节的系统。​</p>
+<h3>第三步：开发核心功能​</h3>
+<p>在技术方案确认后，让 AI 分阶段实现：​</p>
+<p>首先开发商品查询接口，然后开发订单查询接口，接着编写 Agent 的意图识别和工具调用逻辑，最后完成前端或对话接口。​</p>
+<p>每完成一个模块，都应该要求 AI 解释修改了哪些文件、为什么这样设计，以及如何验证功能。​</p>
+<h3>第四步：接入测试​</h3>
+<p>准备 20～50 条初始业务测试问题，覆盖商品查询、订单查询、异常输入和无法处理的请求。​</p>
+<p>让 Agent 执行测试，并记录：​</p>
+<ul><li>•是否正确理解用户意图。​</li></ul>
+<ul><li>•是否调用正确的工具。​</li></ul>
+<ul><li>•是否获取了正确的数据。​</li></ul>
+<ul><li>•是否遵循业务权限限制。​</li></ul>
+<ul><li>•是否给出了符合预期的答案。​</li></ul>
+<p>测试过程中发现问题后，应该定位是 Prompt、工具接口、业务逻辑还是模型推理导致的，而不是简单地反复修改提示词。​</p>
+<h3>第五步：完成部署​</h3>
+<p>当功能测试和业务验收通过后，使用 Docker 完成容器化，配置环境变量、日志和接口监控，再部署到目标环境。​</p>
+<p>最终形成一套可以运行、测试和持续迭代的智能客服应用。​</p>
+<h2 id="section-10">十、FDE 工作台最终应该具备什么能力？​</h2>
+<p>一套完整的 FDE 工作台，不应该只看安装了多少工具，而应该看它是否真正支撑了完整的项目交付流程。​</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/fde-workbench-97e429424d2c6833.png" aria-label="查看原图：Sheet"><img src="/assets/original/fde-workbench-97e429424d2c6833.png" alt="Sheet" width="623" height="218" loading="lazy"></a></figure>
+<p>对于 FDE 来说，真正重要的不是掌握某一个 AI 编程工具，而是建立一套能够不断复用的工程工作方式。​</p>
+<p>当项目需求、业务知识、开发规范、AI 工具、测试数据和部署流程都被纳入统一的工作环境后，FDE 就可以将更多精力放在业务问题理解、系统方案设计和交付质量上，而不是反复处理零散的开发事务。​</p>
+<p><strong>最终目标：让工作台成为 FDE 的项目交付基础设施，而不只是一个写代码的工具集合。</strong>​</p>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/claude-code-harness/">拆解 Claude Code 的 harness 设计</a></li><li><a href="/notes/codex-harness/">拆解 Codex 的 harness 设计</a></li><li><a href="/notes/deepseek-harness/">拆解 DeepSeek Harness 的设计</a></li><li><a href="/notes/llm-inference-optimization/">大模型推理优化：6 种核心技术</a></li><li><a href="/notes/vibe-coding-project/">从零搭建可运行的 AI 项目</a></li><li><a href="/notes/model-selection/">技术方案预判与 AI 模型选型</a></li><li><a href="/notes/legacy-systems/">理解客户现有系统</a></li><li><a href="/notes/agent-platform/">手脑分离与边界治理</a></li></ul></section>
+    </article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+</body>
+</html>

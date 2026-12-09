@@ -1,0 +1,98 @@
+<h2 id="section-1">一、为什么 AI 编码之前需要准备项目环境？​</h2>
+<p>在 Vibe Coding 开发中，AI 编码工具能够根据用户指令生成代码，但它并不天然了解整个项目的技术架构、目录结构、业务规则和开发约束。​</p>
+<p>如果没有提前建立项目上下文，开发过程中很容易出现：​</p>
+<ul><li>•AI 重复创建已有文件。​</li></ul>
+<ul><li>•不同模块使用不一致的字段名称。​</li></ul>
+<ul><li>•修改一个功能时破坏其他模块。​</li></ul>
+<ul><li>•引入与当前项目不兼容的依赖。​</li></ul>
+<ul><li>•每次开启新对话都需要重新解释项目背景。​</li></ul>
+<p>因此，正式编码前需要完成项目初始化、依赖安装、环境验证和项目规则配置。​</p>
+<h2 id="section-2">二、初始化项目开发环境​</h2>
+<p>本项目使用 Python 作为后端开发语言，推荐使用 Python 3.11 或以上版本。​</p>
+<h3>2.1 创建项目目录​</h3>
+<p>在终端执行：​</p>
+<pre><code>代码块​Plain Textmkdir ticket-system​cd ticket-system​​mkdir static​mkdir tests​</code></pre>
+<p>项目初始结构：​</p>
+<pre><code>代码块​Plain Textticket-system/​├── static/​├── tests/​├── app.py​├── requirements.txt​├── AGENTS.md​└── .gitignore​</code></pre>
+<p>其中：​</p>
+<ul><li>•app.py：应用入口和接口逻辑。​</li></ul>
+<ul><li>•static/：前端页面及静态资源。​</li></ul>
+<div class="feishu-unsupported-block"><strong>Iframe</strong><p>企业工单管理系统.html</p><p><a>附件需原访问权限</a></p></div>
+<div class="feishu-file-card">📎 <a>企业工单管理系统.html</a></div>
+<p>本文暂未被其它文档引用</p>
+<ul><li>•tests/：自动化测试代码。​</li></ul>
+<ul><li>•requirements.txt：项目依赖。​</li></ul>
+<ul><li>•AGENTS.md：AI 编码项目规则。​</li></ul>
+<h3>2.2 创建 Python 虚拟环境​</h3>
+<pre><code>代码块​Plain Textpython -m venv .venv​</code></pre>
+<p>Windows：​</p>
+<pre><code>代码块​Plain Text.venv\Scripts\activate​</code></pre>
+<p>macOS / Linux：​</p>
+<pre><code>代码块​Plain Textsource .venv/bin/activate​</code></pre>
+<p>安装项目依赖：​</p>
+<pre><code>代码块​Plain Textfastapi​uvicorn[standard]​pytest​httpx​</code></pre>
+<p>将以上内容保存为 requirements.txt，然后执行：​</p>
+<pre><code>代码块​Plain Textpip install -r requirements.txt​</code></pre>
+<p>使用虚拟环境可以隔离项目依赖，避免不同项目之间出现 Python 包版本冲突。​</p>
+<h2 id="section-3">三、配置 AI 编码项目规则​</h2>
+<p>对于持续开发的项目，建议创建 AGENTS.md，记录项目的基础信息和开发约束。​</p>
+<pre><code>代码块​Plain Text# Project: Ticket System​​## 1. Project Overview​</code></pre>
+<p>AGENTS.md 的作用是为 AI 提供项目级约束。使用不同编码工具时，应根据工具的项目规则加载机制配置文件，不能假设所有工具都会自动读取同一个文件。​</p>
+<h2 id="section-4">四、AI 辅助编码：先拆任务，再生成代码​</h2>
+<p>一个常见错误是直接要求 AI 一次性完成整个系统。​</p>
+<p>实际上，AI 一次生成大量代码时，很难保证所有模块的接口、字段和业务规则完全一致。​</p>
+<p>更合理的方式是按照业务模块拆解任务。​</p>
+<p>本项目拆分为五个开发任务：​</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/vibe-coding-project-8617e027d9070bad.png" aria-label="查看原图：Sheet"><img src="/assets/original/vibe-coding-project-8617e027d9070bad.png" alt="Sheet" width="300" height="150" loading="lazy"></a></figure>
+<p>每个任务都需要明确输入、输出、约束和验收条件。​</p>
+<h2 id="section-5">五、实战开发：构建工单管理系统​</h2>
+<p>下面通过代码完成核心功能。​</p>
+<h3>5.1 编写后端应用​</h3>
+<p>创建 app.py：​</p>
+<pre><code>代码块​Plain Textfrom datetime import datetime, timezone​from pathlib import Path​import sqlite3​​from fastapi import FastAPI, HTTPException​from fastapi.responses import FileResponse​from fastapi.staticfiles import StaticFiles​from pydantic import BaseModel, Field​​BASE_DIR = Path(__file__).resolve().parent​</code></pre>
+<p>这段代码实现了：​</p>
+<ol><li>1.SQLite 数据库初始化。​</li></ol>
+<ol><li>2.工单创建。​</li></ol>
+<ol><li>3.工单列表和关键词搜索。​</li></ol>
+<ol><li>4.工单详情查询。​</li></ol>
+<ol><li>5.工单状态及处理结果更新。​</li></ol>
+<ol><li>6.工单统计。​</li></ol>
+<ol><li>7.健康检查。​</li></ol>
+<p>其中，SQL 使用参数化查询，避免将用户输入直接拼接进 SQL 语句。​</p>
+<h3>5.2 编写前端页面​</h3>
+<p>在 static 目录下创建 index.html：​</p>
+<p>前端通过 Fetch API 调用后端接口，实现工单创建、列表查询、关键词搜索和状态更新。这里使用 DOM API 插入文本，避免直接把用户输入拼接成 HTML。​</p>
+<h3>5.3 启动项目​</h3>
+<p>在项目根目录执行：​</p>
+<pre><code>代码块​Plain Textuvicorn app:app --reload​</code></pre>
+<p>浏览器访问：​</p>
+<pre><code>代码块​Plain Text</code></pre>
+<p>访问：​</p>
+<pre><code>代码块​Plain Texthttp://127.0.0.1:8000/docs​</code></pre>
+<p>可以查看 FastAPI 自动生成的接口文档。​</p>
+<h3>5.4 通过 AI 完成开发任务的 Prompt​</h3>
+<p>实际使用 Cursor、Codex 或 Claude Code 时，不建议直接将全部代码交给 AI 一次性生成。​</p>
+<p>可以采用如下方式：​</p>
+<pre><code>代码块​Plain Text请阅读项目中的 AGENTS.md 和 PRD 文档。​​当前任务：实现工单管理系统后端。​​开发要求：​1. 使用 FastAPI。​2. 使用 SQLite。​</code></pre>
+<p>每次完成一个任务，都要检查代码差异，运行应用，并确认本次修改没有破坏已经完成的功能。​</p>
+<h2 id="section-6">六、项目开发完成后的检查​</h2>
+<p>完成上述开发后，应当至少确认以下事项：​</p>
+<ul><li>•服务能够正常启动。​</li></ul>
+<ul><li>•前端页面能够正常访问。​</li></ul>
+<ul><li>•可以成功创建工单。​</li></ul>
+<ul><li>•创建的数据可以写入 SQLite。​</li></ul>
+<ul><li>•可以查询和搜索工单。​</li></ul>
+<ul><li>•可以查看单条工单详情。​</li></ul>
+<ul><li>•可以修改工单状态。​</li></ul>
+<ul><li>•统计数据能够随工单变化更新。​</li></ul>
+<p>需要说明的是，本 Demo 暂未实现真实身份认证、角色权限隔离、操作审计、并发控制和完整的生产级安全防护。因此它属于可运行的功能验证版本，而不是可以直接投入企业生产环境的完整系统。​</p>
+<h2 id="section-7">七、本阶段交付物​</h2>
+<ol><li>1.完整项目目录。​</li></ol>
+<ol><li>2.AGENTS.md 项目规则文件。​</li></ol>
+<ol><li>3.FastAPI 后端代码。​</li></ol>
+<ol><li>4.前端交互页面。​</li></ol>
+<ol><li>5.SQLite 数据库。​</li></ol>
+<ol><li>6.本地启动说明。​</li></ol>
+<ol><li>7.可运行的 MVP Demo。​</li></ol>
+<p><strong>本阶段完成标准：</strong> 项目已经具备可运行的核心功能，前后端能够正常交互，核心数据可以持久化，进入系统测试与问题修复阶段。​</p>
+<p>​</p>

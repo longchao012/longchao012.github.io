@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>拆解 DeepSeek Harness 的设计 · Longchao 技术笔记</title>
+  <meta name="description" content="拆解能力接缝、事件流水线与会话事件日志的职责。">
+  <meta property="og:title" content="拆解 DeepSeek Harness 的设计 · Longchao 技术笔记">
+  <meta property="og:description" content="拆解能力接缝、事件流水线与会话事件日志的职责。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/deepseek-harness/">
+  <link rel="canonical" href="https://jczai.com/notes/deepseek-harness/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=7">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a href="/#notes">技术笔记</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <a class="back-link" href="/#notes">返回技术笔记</a>
+  <header class="note-header">
+    <span class="tag engineering">系统与架构</span>
+    <h1>拆解 DeepSeek Harness 的设计</h1>
+    <p class="note-byline">Longchao</p>
+  </header>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">一句话定位​</a></li><li><a href="#section-2">架构核心 1：能力接缝（Capability Seam）​</a></li><li><a href="#section-3">架构核心 2：事件流水线（Event Pipeline）​</a></li><li><a href="#section-4">架构核心 3：Session Event Log 与 &quot;Model-visible means logged&quot;​</a></li><li><a href="#section-5">映射到课程框架​</a></li><li><a href="#section-6">值得借鉴的设计​</a></li></ul></nav></aside>
+    <article class="prose" aria-label="拆解 DeepSeek Harness 的设计">
+      <div class="original-content"><p><a href="https://deepseek.com/harness" rel="noopener noreferrer">DeepSeek Harness</a>（命令名 dsh，仓库 deepseek-ai/deepseek-harness）2026 年 8 月以 Developer Preview 形式发布，官方给它的定义很直接：<strong>Agent = Model + Environment + Tools + State</strong>——模型、环境、工具、状态，四件套。​</p>
+<p>如果前三个产品的拆解是在问"harness 应该怎么设计"，DeepSeek Harness 问的是更激进的问题：<strong>harness 能不能脱离具体模型，成为一种独立的运行时？</strong> 它的答案是能，而且把这件事做到了极致——<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" rel="noopener noreferrer">架构文档</a>的原话是：<em>Every part of the product is a plugin, including the model adapter, the tool registry, the session log, and the agent loop itself</em>（产品的每一部分都是插件，包括模型适配器、工具注册表、会话日志，甚至 agent 循环本身）。​</p>
+<p>这一篇我们拆它，重点看三件事：插件化的内核、能力接缝（capability seam）、事件流水线，以及那条最强的工程约束"Model-visible means logged"。​</p>
+<h2 id="section-1">一句话定位​</h2>
+<p>传统 coding agent 的结构是"LLM + 固定的 agent 循环 + 固定的工具集"。DeepSeek Harness 的结构是"模型 + 一个插件内核（Cordis）"，内核只负责插件的加载、卸载、依赖关系和事件机制，<strong>不拥有任何 agent 的具体能力</strong>——<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" rel="noopener noreferrer">架构文档</a>的原话是 "There is no privileged core to patch"（不存在需要打补丁的特权内核），"you extend dsh by mounting a plugin beside the others"（在旁挂载一个插件即可扩展，而不必改内核）。这意味着连 agent 循环本身都不是神圣不可修改的——你可以用 DeepSeek 的模型、接 Claude Code 的子智能体、上远程沙箱、写自定义记忆、换自定义循环、换自定义 UI，拼成一个全新的 agent。​</p>
+<p>这是对课程"模型权重之外的一切都是 harness"这句话的最彻底贯彻：既然 harness 是独立的，那就让它独立成一个操作系统。​</p>
+<h2 id="section-2">架构核心 1：能力接缝（Capability Seam）​</h2>
+<p>DeepSeek Harness 用 Service 表示"能力"，几乎每项能力都拆成三层：​</p>
+<pre><code>代码块​Plain TextService Definition（能力定义）​        ↓​Service Provider（能力提供者）​        ↓​Consumer（能力消费者）​</code></pre>
+<p>以文件系统为例：FS Service 下面是 Local FS、E2B FS、Remote FS 多个 Provider，对上统一暴露成 file tools。Shell、Subprocess、Sandbox、Web、LLM、SubAgent 都是同一套结构。这套三层结构不是我们总结的——<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" rel="noopener noreferrer">架构文档 · Capability seams</a>原文就是：<em>a seam is a swappable capability with three roles: a Service Definition declaring the interface, a Service Provider implementing it, and a Consumer using it, commonly a model-facing tool</em>（能力接缝 = 可替换的能力，三个角色：声明接口的 Service Definition、实现它的 Service Provider、使用它的 Consumer，后者通常是模型面对的工具）。​</p>
+<p>这解决了一个 harness 工程里长期存在的问题：<strong>agent 到底应该依赖"具体工具"，还是依赖"能力接口"？</strong> DeepSeek Harness 选择后者。对课程而言，这意味着"工具子系统"被标准化成了接口——换一个 Provider，工具对模型暴露的样子不变，但环境彻底变了。​</p>
+<h2 id="section-3">架构核心 2：事件流水线（Event Pipeline）​</h2>
+<p>DeepSeek Harness 内部不是简单的"LLM → 工具 → LLM"，而是一条事件流水线，每一个环节都是一个可被插件监听的事件点：​</p>
+<pre><code>代码块​Plain Textturn/start → claim input → assemble（system prompt / context / tools）​  → agent/pre-step → step/start → LLM request（agent/request）→ llm/stream​  → assistant/message → tool/call​  → tools/pre-execute（permission / guard / policy / hook）​  → tools/execute → tools/post-execute → tool/result → step/end → 下一轮​</code></pre>
+<p>（上面的流水线是 <a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" rel="noopener noreferrer">架构文档 · Turn flow</a> 一节的转写：turn/*、step/*、user/message、assistant/*、tool/* 是持久化会话事件，agent/pre-step、agent/request、llm/stream、tools/* 是可供插件监听的扩展点。）​</p>
+<p>这个设计最大的好处：<strong>大量功能根本不用修改 agent 循环本身</strong>。想在工具执行前做安全检查？监听 tools/pre-execute。想加记忆？在 agent/pre-step 注入。想记录行为？订阅 session 事件。想改模型请求？挂钩 agent/request。想决定是否继续推理？监听 agent/turn-stopping。​</p>
+<p>对比课程第十一讲"让 agent 的运行过程可观测"，DeepSeek Harness 走得更远：它不是"把日志加上"，而是把<strong>循环的每一步都变成事件点</strong>，让可观测、权限、记忆、策略全部以监听者的身份挂在循环上，而不是写死在循环里。​</p>
+<h2 id="section-4">架构核心 3：Session Event Log 与 "Model-visible means logged"​</h2>
+<p>DeepSeek Harness 有一个 <strong>append-only 的 Session Event Log（只追加的会话事件日志）</strong>，并且定了一条极强的工程约束。<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" rel="noopener noreferrer">架构文档 · Session log</a>的原文是：​</p>
+<blockquote><p>​<strong>Model-visible means logged.</strong> Anything that reaches a model request must be reconstructable from the log, and a runtime invariant asserts it.​​</p></blockquote>
+<p>（凡模型能看到的，都必须被记录。任何进入模型请求的东西都必须能从日志重建，而且有一条运行时不变量在强制检查这一点。）​</p>
+<p>换句话说，可观测性不是事后补的日志，而是 harness 的第一性约束：任何进入模型上下文的东西，默认就该留下日志。这直接呼应收官之夜的"可观测性属于 harness 内部"，并且把"append-only"这个存储设计做成了原则——日志只追加、不覆写，会话状态可重放。​</p>
+<h2 id="section-5">映射到课程框架​</h2>
+<div class="feishu-table-wrap"><table><colgroup><col style="width: 15.676%"><col style="width: 43.378%"><col style="width: 40.946%"></colgroup><tbody><tr><th><p>​子系统​​</p></th><th><p>​DeepSeek Harness 的实现​​</p></th><th><p>​评价​​</p></th></tr><tr><td><p>​指令​​</p></td><td><p>​插件化；规则/技能均以插件形态注入​​</p></td><td><p>​极自由，但没有内置的"CLAUDE.md"式惯例​​</p></td></tr><tr><td><p>​工具​​</p></td><td><p>​Service Definition → Provider → Consumer 能力接缝​​</p></td><td><p>​工具子系统标准化的极致​​</p></td></tr><tr><td><p>​环境​​</p></td><td><p>​沙箱/FS/Shell 全部可换 Provider（含远程 E2B）​​</p></td><td><p>​环境彻底可插拔​​</p></td></tr><tr><td><p>​状态​​</p></td><td><p>​append-only Session Event Log + Model-visible means logged​​</p></td><td><p>​可观测性是第一性约束​​</p></td></tr><tr><td><p>​反馈​​</p></td><td><p>​tools/pre-execute 上的 permission / guard / policy / hook​​</p></td><td><p>​反馈机制事件化​​</p></td></tr></tbody></table></div>
+<p>DeepSeek Harness 和其他三款产品的根本区别：Pi、Claude Code、Codex 都是在"一个具体的 agent"内部优化 harness；DeepSeek Harness 则把 harness 定义成<strong>独立于模型的操作系统</strong>，agent 本身只是这套 OS 上的一个可替换应用。代价也很明显——自由度高意味着配置成本高，这是"harness 即 OS"这套设计的固有另一面（开发者预览阶段也以"先尝鲜、机制尚在演进"为定位）。​</p>
+<h2 id="section-6">值得借鉴的设计​</h2>
+<ol><li>1.<strong>把循环的每一步变成事件点</strong>：权限、记忆、策略、日志都作为监听者挂在循环上，而不是写死在循环里。​</li></ol>
+<ol><li>2.<strong>能力接缝标准化</strong>：依赖"能力接口"而不是"具体工具"，环境可以整块替换而不影响模型看到的工具面。​</li></ol>
+<ol><li>3.<strong>Model-visible means logged</strong>：凡模型能看到的必须被记录，把可观测性从"加分项"变成"第一性约束"。​</li></ol>
+<ol><li>4.<strong>append-only 会话日志</strong>：状态可重放，交接可靠，这是"每次会话留下干净状态"的工程化保证。​</li></ol>
+<p>本文暂未被其它文档引用</p>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/claude-code-harness/">拆解 Claude Code 的 harness 设计</a></li><li><a href="/notes/codex-harness/">拆解 Codex 的 harness 设计</a></li><li><a href="/notes/llm-inference-optimization/">大模型推理优化：6 种核心技术</a></li><li><a href="/notes/fde-workbench/">FDE 工作台搭建实战</a></li><li><a href="/notes/vibe-coding-project/">从零搭建可运行的 AI 项目</a></li><li><a href="/notes/model-selection/">技术方案预判与 AI 模型选型</a></li><li><a href="/notes/legacy-systems/">理解客户现有系统</a></li><li><a href="/notes/agent-platform/">手脑分离与边界治理</a></li></ul></section>
+    </article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+</body>
+</html>

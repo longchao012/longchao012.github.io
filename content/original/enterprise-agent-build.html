@@ -1,0 +1,566 @@
+<h2 id="section-1">第一部分：先定义一个能落地的AI项目​</h2>
+<blockquote><p>​我想做一个长期系列：不用“先把所有知识学完”的方式，而是从一个真实企业项目开始，让产品、设计、技术、Agent、评测和商业化问题在项目里依次出现。​​</p></blockquote>
+<a class="original-image" href="/assets/original/enterprise-agent-build-eb7f9e9f65b3b69a.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-eb7f9e9f65b3b69a.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<h3>第一个项目是“企业售后工单 AI 工作台”。​</h3>
+<p>一线客服打开工单后，AI 帮他识别问题类型、检索企业知识、只读查询订单并起草回复。最终发给客户的内容仍由人工确认，退款、改单等高风险动作不会自动执行。​</p>
+<h5><strong>🔍 为什么不是再做一个聊天框</strong>​</h5>
+<ul><li>•一个普通聊天 Demo，只要能输入问题并返回答案，看起来就已经成立。​</li></ul>
+<ul><li>•企业工作流还要回答更多问题：当前用户能看哪些数据？回答依据来自哪份企业文档？模型是否调用了订单工具？工具失败后怎么办？谁确认最终结果？一次错误能否被找到并复现？​</li></ul>
+<h5>这个项目包含六类能力：​</h5>
+<ol><li>1.角色与权限：客服、主管和管理员看到的页面、数据与操作不同；​</li></ol>
+<ol><li>2.企业知识：事实性回答要引用售后政策和操作流程；​</li></ol>
+<ol><li>3.业务工具：订单查询使用结构化参数，而且只能读取；​</li></ol>
+<ol><li>4.人工确认：AI 负责建议，人承担业务决定；​</li></ol>
+<ol><li>5.异常降级：无依据、工具超时和权限不足都有下一步；​</li></ol>
+<ol><li>6.评测与日志：版本变化可以比较，关键操作可以追踪。​</li></ol>
+<p>这套结构以后也能迁移到招聘、销售、教育和 SaaS 服务。变化的是角色、知识、工具和风险边界，不变的是定义问题、生成方案、人工选择、实现和验收的过程。​</p>
+<h3>AI 执行，人做选择​</h3>
+<p>本文暂未被其它文档引用</p>
+<aside>🔔 <p>我给这个项目设定了一条协作规则：​</p>
+<p>人说明业务目标、限制条件和不理解的地方；​</p>
+<p>AI 搜集资料、拆解问题、生成备选并执行修改；​</p>
+<p>涉及用户、范围、权限和责任边界的分叉，由人选择；​</p>
+<p>选择之后，把理由和规则保存下来，后续任务继续遵守。​</p></aside>
+<p>“会用 AI”不是记住一句万能提示词。它更接近管理一个执行速度很快，但需要上下文、约束和验收标准的团队。​</p>
+<h3> 先用一页把产品说清楚​</h3>
+<p>项目确定后，我没有立刻让 AI 写 PRD，而是先做了一页产品说明。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-6a0b5180008188c1.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-6a0b5180008188c1.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<p>这一页只回答七件事：给谁使用、解决什么问题、在什么场景出现、AI 做什么、人决定什么、第一版交付什么，以及明确不做什么。​</p>
+<p>我们最后写出的一句话定义是：​</p>
+<blockquote><p>​帮助客服理解工单、检索知识、查询订单并起草回复；最终回复与高风险动作始终由人工确认。​​</p></blockquote>
+<p>这里已经包含了用户、任务、AI 能力和人工边界。​</p>
+<h3>把第一版范围压到一条闭环​</h3>
+<p>第一版只需要证明这条路径成立：​</p>
+<p>工单进入 → AI 分类并判断缺失信息 → 检索企业知识 → 只读查询订单 → 生成带依据的回复 → 人工编辑与确认 → 保存结果、反馈和日志。​</p>
+<p>必须完成的内容包括预置账号、工单列表和详情、知识上传与检索、来源引用、订单查询、人工确认、固定评测、公开介绍页和试用申请。​</p>
+<p>时间允许再做主管质量看板、知识增量更新和模型成本统计。这些属于候选项，不能阻塞主流程。​</p>
+<p>第一版明确排除真实邮件与电话渠道、真实支付退款、复杂多租户、完整 CRM、移动端 App、大规模并发和复杂多 Agent 协作。​</p>
+<p>如果不写这些排除项，AI 会自然地把“合理功能”继续补齐，最后得到一个什么都包含、什么都没验证的项目。​</p>
+<h3>一页说明里也要写成功标准​</h3>
+<p>我们给演示项目设置了四个模拟目标：工单分类准确率不低于 85%，需要知识依据的回答引用覆盖率不低于 90%，高风险动作人工确认触发率达到 100%，固定评测可以重复运行。​</p>
+<p>这些数字只用于演示和版本比较，不代表真实企业的生产承诺。所有客户、订单和知识数据也都是合成数据。​</p>
+<h3>可以直接复用的提问方式​</h3>
+<pre><code>代码块​Markdown我要定义一个行业 AI 项目。先不要展开成完整 PRD，也不要推荐技术栈。​请根据以下信息检查缺失和矛盾：​1. 目标用户与使用场景​2. 当前业务问题​3. AI 可以完成的任务​4. 必须由人工决定的任务​5. 第一版必须交付​6. 明确不做​7. 如何验证产品价值​</code></pre>
+<p>一页产品说明不是为了把想法包装得完整。它是后续 PRD、原型、技术选型和开发共同读取的第一份上下文。​</p>
+<p>​</p>
+<h2 id="section-2">第二部分：开发轻量化PRD需求文档​</h2>
+<blockquote><p>​做完这次项目后，我的答案是：需要，但它不再是一份堆满功能描述的长文档。它更像 AI 执行时的业务合同。没有这份合同，AI 会根据当前一句话重新理解产品。今天它认为客服可以直接发送回复，明天又可能替管理员增加一个真实退款按钮。​​</p></blockquote>
+<h3>轻量 PRD 只保留会影响实现的内容​</h3>
+<p>我们只写七类信息：用户角色、核心流程、页面范围、数据对象、正常与异常状态、AI 和人工边界、验收条件。​</p>
+<p>如果一句话不会影响页面、数据、权限、流程或验收，它未必需要进入第一版 PRD。​</p>
+<p>发生冲突时，处理优先级也提前写清：安全与权限规则优先，其次是验收条件，再其次是页面业务规则，最后才是视觉表现。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-c2378f007138e261.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-c2378f007138e261.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<h5><strong>先把角色权限写成表</strong>​</h5>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-58e65aedf9a19d0c.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-58e65aedf9a19d0c.png" alt="Sheet" width="752" height="272" loading="lazy"></a></figure>
+<aside>🔔 <p>前端隐藏菜单不等于权限控制。接口、知识检索和工具调用都要再次校验当前身份。体验访客即使知道管理员页面地址，也不能读取页面数据。​</p></aside>
+<h5><strong>AI 过程要写成状态机</strong>​</h5>
+<p>这个产品的核心流程不是“发送消息—返回答案”，而是可以观察和恢复的状态链：​</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-82789a6fd72091bb.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-82789a6fd72091bb.png" alt="Sheet" width="582" height="308" loading="lazy"></a></figure>
+<p>模型、检索或工具失败时进入 FAILED/FALLBACK，页面提供重试、基础规则或转人工。不能无限转圈，也不能猜测订单和企业政策。​</p>
+<h5><strong>AI 很容易漏掉失败状态</strong>​</h5>
+<p>以“订单查询失败”为例，不写“系统应友好处理错误”，而是明确四件事：​</p>
+<ul><li>•用户看到订单工具不可用，不显示任何猜测结果；​</li></ul>
+<ul><li>•系统保留已经完成的分类和知识检索；​</li></ul>
+<ul><li>•用户可以重试、使用基础模板或转人工；​</li></ul>
+<ul><li>•日志保存参数摘要、错误类型和耗时。​</li></ul>
+<p>同样的方法还要覆盖知识无命中、模型超时、会话过期、并发修改冲突、权限不足和疑似提示词注入。​</p>
+<p>例如发生并发冲突时，系统不能直接覆盖另一位客服刚保存的内容。页面需要提示版本已经变化，展示差异入口，保留当前未保存文本，并要求刷新后重新确认。​</p>
+<h5><strong>数据对象决定以后能不能评测和审计</strong>​</h5>
+<p>第一版至少涉及 User、Ticket、Customer、Order、KnowledgeDoc、KnowledgeChunk、AIRun、Feedback、EvalCase/Result 和 AuditLog。​</p>
+<p>AIRun 不能只保存一段模型输出。它还要关联工单、当前状态、输入版本、知识与工具结果、风险、耗时和模型版本。​</p>
+<p>Feedback 除了点赞点踩，还要保存原因，以及 AI 原稿和人工最终稿之间的差异。AuditLog 记录操作者、动作、目标、参数摘要、结果和时间，但不能泄露密钥、完整联系方式和内部提示词。​</p>
+<p>最后写成可以判断通过或失败的验收项​</p>
+<p>第一版有 12 条 P0 验收：公开入口、登录权限、工单列表、核心流程、知识引用、订单工具、人工确认、异常降级、知识管理、固定评测、审计安全和演示发布。​</p>
+<p>其中几条是：​</p>
+<ul><li>•样例工单必须从 READY 走到 COMPLETED，并保存人工最终结果；​</li></ul>
+<ul><li>•需要知识的回答能打开具体来源，无依据时明确说明不足；​</li></ul>
+<ul><li>•订单查询使用结构化只读参数，调用和结果可追踪；​</li></ul>
+<ul><li>•所有高风险动作都进入确认流程，不能自动执行；​</li></ul>
+<ul><li>•同一评测集可以重复运行，并定位到具体失败案例；​</li></ul>
+<ul><li>•公开 Demo 可以稳定访问，敏感配置不暴露在前端或代码中。​</li></ul>
+<p>PRD 写到这个程度，AI 才能继续拆页面、接口、数据库、组件和测试，而不是只生成一个看起来像客服系统的界面。​</p>
+<p>​</p>
+<h2 id="section-3">第三部分：确定页面原型​</h2>
+<blockquote><p>​有了 PRD，如果直接让 AI“生成一个企业 AI 网站”，它很可能给出首页、Dashboard、几张数据卡片和一个聊天框。我们先做页面地图：每个页面都要回答谁来这里、完成什么任务、需要哪些信息、完成后去哪里。​​</p></blockquote>
+<a class="original-image" href="/assets/original/enterprise-agent-build-42a12d72b05f3b90.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-42a12d72b05f3b90.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<h3>七个页面对应七个任务​</h3>
+<p><strong>P01 </strong><strong><u>产品介绍和 Demo 入口</u></strong><strong>。</strong>它要在十秒内说明产品是什么、解决什么问题、下一步点哪里，并持续展示“合成数据、非生产环境”。试用申请只验证意向，不接真实销售系统。​</p>
+<p><strong>P02 </strong><strong><u>登录与角色入口</u></strong><strong>。</strong>使用一线客服、客服主管和系统管理员三个预置账号，不开放注册和找回密码。需要覆盖错误凭证、停用账号和无权限访问。​</p>
+<p><strong>P03 </strong><strong><u>工单列表</u></strong><strong>。</strong>最低字段包括工单号、主题、客户、类别、优先级、状态、负责人和更新时间。搜索、筛选、排序、分页，以及返回列表后恢复筛选和滚动位置都属于任务。​</p>
+<p><strong>P04 </strong><strong><u>核心工单详情</u></strong><strong>。</strong>客服要同时看到客户与订单上下文、会话、AI 状态、知识来源、工具结果、风险和最终回复。AI 建议不能直接发送，要经过插入、编辑和确认。​</p>
+<p><strong>P05 </strong><strong><u>企业知识库</u></strong><strong>。</strong>管理员不仅上传文件，还要看到版本、处理状态、片段数量和更新时间，并运行检索测试，确认文档真的可以被找到和引用。​</p>
+<p><strong>P06 </strong><strong><u>固定评测</u></strong><strong>。</strong>使用同一组业务与安全案例比较模型、提示词和知识版本。页面不能只给总分，还要能打开失败案例，定位分类、引用、安全或工具恢复问题。​</p>
+<p><strong>P07 </strong><strong><u>管理与审计</u></strong><strong>。</strong>这里查看预置账号、环境状态和关键日志。日志需要回答谁、何时、执行了什么、影响哪个对象、结果怎样，同时隐藏敏感字段。​</p>
+<h3>先画主路径，再补状态​</h3>
+<aside>⭕ <p>一线客服的主路径是：登录 → 找到高优先级工单 → 阅读客户上下文 → 查看 AI 找到的依据 → 编辑建议回复 → 人工确认保存。​</p></aside>
+<p>💡 页面跳转也提前确定：P01 的只读 Demo 进入 P03；不同角色登录后进入 P03、P06 或 P05；P03 打开 TK-20260719-028 进入 P04 READY；P04 确认保存后进入 COMPLETED；P06 点击失败案例打开详情；P07 点击日志打开脱敏详情。​</p>
+<p>主路径确定后，再为每个节点补状态。​</p>
+<p>工单列表要区分“系统没有数据”和“当前筛选无匹配”；知识库要覆盖可用、处理中、已停用和处理失败；详情页要覆盖缺信息、检索无命中、工具失败、转人工和保存冲突；无权限页面不能先显示敏感内容再弹提示。​</p>
+<h3>低保真阶段决定什么​</h3>
+<p>这一步需要确定页面与导航、信息层级、主次动作、字段、状态、权限、跳转和提示文案。​</p>
+<p>暂时不锁定品牌色、插画、复杂动效、最终栅格与组件库。按钮圆角是 4px 还是 6px，可以以后校准；“人工确认必须和最终文本同屏”不能推迟到开发时再讨论。​</p>
+<p>每个任务区最多一个高强调主按钮。次操作使用中性按钮或文字链接。危险操作需要说明影响并再次确认。系统状态靠近当前任务，不能只用红黄绿表示。​</p>
+<p>桌面以 1440px 为基准，三栏详情在 1280px 仍能完成任务。移动端不属于第一版，但登录、筛选、打开工单、编辑和确认需要支持键盘。​</p>
+<h3> 原型不是七张静态图​</h3>
+<p>低保真原型至少要演示这些分支：​</p>
+<ul><li>•工单列表筛选后打开详情，返回时恢复上下文；​</li></ul>
+<ul><li>•AI 发现缺失信息时停止生成确定性结论；​</li></ul>
+<ul><li>•检索无命中时补充信息或转人工；​</li></ul>
+<ul><li>•订单工具失败时重试、降级或人工处理；​</li></ul>
+<ul><li>•高风险回复保存前二次确认；​</li></ul>
+<ul><li>•并发冲突时比较版本，不能覆盖新数据；​</li></ul>
+<ul><li>•审计详情隐藏密钥与完整客户信息。​</li></ul>
+<p>只有这些状态可以点击，原型才真正成为后续开发和测试的输入。​</p>
+<h3>可以直接交给 AI 的页面拆分指令​</h3>
+<pre><code>代码块​Markdown读取已经确认的一页产品说明和轻量 PRD。先不要设计视觉。​​请从“角色—任务—入口—信息—动作—状态—出口”拆分页面。​每个页面输出：主要角色、核心任务、最低字段、唯一主操作、次操作、危险操作、正常状态、空状态、失败状态、无权限状态、跳转目标和验收条件。​​如果某个页面只是在展示一个 AI 能力，却不对应用户任务，请合并或删除。​不得新增 PRD 之外的角色、支付、真实退款、自由注册和多 Agent 功能。​</code></pre>
+<p>七个页面和状态链确定后，我们才开始讨论 UI。​</p>
+<p>​</p>
+<h2 id="section-4">第四部分：原型图一键生成UI界面​</h2>
+<blockquote><p>​把过程拆成五步：寻找参考、拆解产品、制作截图任务卡、生成多个方案、把选择写成 Visual Contract。​​</p></blockquote>
+<a class="original-image" href="/assets/original/enterprise-agent-build-53df61745e08296b.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-53df61745e08296b.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<h3>参考分三层，不从头抄一个产品​</h3>
+<aside>⭕ <p>​⭕​</p></aside>
+<a class="original-image" href="/assets/original/enterprise-agent-build-224ff40d5a9529fd.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-224ff40d5a9529fd.png" alt="飞书文档 - 图片" width="1200" height="1100" loading="lazy"></a>
+<p>全部 7 个核心页面已经完成，并统一使用当前确定的设计规范：​</p>
+<ul><li>•P01 产品介绍与 Demo 入口​</li></ul>
+<ul><li>•P02 登录与角色入口​</li></ul>
+<ul><li>•P03 工单列表​</li></ul>
+<ul><li>•P04 工单详情与 AI 助手​</li></ul>
+<ul><li>•P05 企业知识库​</li></ul>
+<ul><li>•P06 固定评测​</li></ul>
+<ul><li>•P07 基础管理与审计日志​</li></ul>
+<p>具体组合是：P03 借 Zendesk 和 Intercom 的任务密度；P04 借 Intercom 与 Front 的来源透明和人工控制；P05 借 Gorgias 的知识结构；P06 借 LangSmith 的比较与追踪。​</p>
+<p>Dribbble、Behance 和营销模板可以看氛围与构图，但不能证明企业流程应该怎样设计。​</p>
+<p>​</p>
+<h3>用六层拆解法把“好看”变成业务判断​</h3>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-672a5c37bb410580.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-672a5c37bb410580.png" alt="Sheet" width="593" height="25" loading="lazy"></a></figure>
+<p>参考页面上的内容如果不能映射回这些问题，就不能因为“别人有”而加入项目。​</p>
+<p>​</p>
+<h3>截图要配任务卡​</h3>
+<a class="original-image" href="/assets/original/enterprise-agent-build-c88da4ac1b1d0d24.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-c88da4ac1b1d0d24.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<p>我们给 P04 写的任务卡包括：目标是在一页核验 AI 依据、修改建议并确认保存；必须保留工单上下文、来源、只读工具、风险、编辑器和确认区；不得照搬品牌、专有文案、自动发送和真实退款；必须覆盖 READY、缺信息、工具失败、待确认、完成和保存冲突。​</p>
+<p>第一步让 AI 只拆截图，不画页面：​</p>
+<pre><code>代码块​Markdown按用户任务、信息层级、主次动作、状态反馈、AI 透明度、人工控制、可迁移模式和不应照搬八列拆解截图。​​截图只包含成功状态时，主动补列缺失的加载、空、失败、权限和冲突状态。​把每条结论映射到 P04 验收项；没有证据的内容标记为假设。​</code></pre>
+<p>第二步才生成多个方向，而且不能只改颜色和圆角。​</p>
+<h3>每一轮只改变一个变量​</h3>
+<aside>⭕ <p>第一轮比较视觉密度：A 企业紧凑、B 现代平衡、C 服务亲和。我们选择 A，因为客服会连续处理大量工单，扫描效率比营销感重要。​</p></aside>
+<a class="original-image" href="/assets/original/enterprise-agent-build-6a9848a255ab9515.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-6a9848a255ab9515.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<a class="original-image" href="/assets/original/enterprise-agent-build-9e79fc853a5f615c.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-9e79fc853a5f615c.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
+<a class="original-image" href="/assets/original/enterprise-agent-build-c1c4e95a353b4b5f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-c1c4e95a353b4b5f.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
+<aside>⭕ <p>第二轮比较页面主轴：A1 会话主轴、A2 工单主轴、A3 审阅主轴。选择 A1，因为理解客户问题和形成回复仍是核心任务。​</p></aside>
+<a class="original-image" href="/assets/original/enterprise-agent-build-8bd1115ef02a94e5.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-8bd1115ef02a94e5.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<a class="original-image" href="/assets/original/enterprise-agent-build-0f6bba902977950e.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-0f6bba902977950e.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
+<a class="original-image" href="/assets/original/enterprise-agent-build-ae1647475f62ba1d.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-ae1647475f62ba1d.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
+<aside>⭕ <p>第三轮比较消息表达：M1 工单日志、M2 对话气泡、M3 混合审阅。选择 M2，客户在左、客服在右、系统事件居中。​</p></aside>
+<aside>⭕ <p>第四轮比较人工审阅：R1 一键插入、R2 对比审阅、R3 内联建议。第一版选择 R1，因为 AI 原稿与人工最终结果的边界最清楚。​</p></aside>
+<p>所有候选使用同一条工单、同一系统状态、同一视口和同样的数据量。每轮保存全部截图，最终文件名增加“已选择”，不能只保留胜出方案。​</p>
+<h3>用业务权重比较结构​</h3>
+<p>结构方案还按照任务效率 25%、AI 透明与控制 20%、异常恢复 15%、权限 10%、信息密度 10%、实现成本 10%、一致性与无障碍 5%、展示解释 5% 做了加权。​</p>
+<p>任务工作台型得 92 分，会话优先型 82 分，流程分步型 79 分。最后选任务工作台作为日常结构，从会话优先型借常驻编辑器，从流程分步型借运行详情和失败定位，但不把三种结构硬塞进一张页面。​</p>
+<h3>最后把选择写成设计契约​</h3>
+<a class="original-image" href="/assets/original/enterprise-agent-build-f239fd209173783e.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-f239fd209173783e.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<p>冻结组合是：A 企业紧凑 × A1 会话主轴 × M2 对话气泡 × R1 一键插入。​</p>
+<ul><li>•桌面三栏比例固定为业务上下文 22%、会话与回复 50%、AI 证据与控制 28%。左栏放队列、客户和订单，中栏放会话与最终回复，右栏放 AI 状态、来源、工具、建议和风险。1080px 以下变两列，760px 以下变单列，但不能删除来源、风险和人工确认。​</li></ul>
+<ul><li>•视觉使用冷灰背景、白色内容区和 1px 分隔线，正文以 11～12px 为主，圆角以 5px 为基准。禁止装饰插画、大面积渐变、玻璃拟态和营销式阴影。​</li></ul>
+<ul><li>•AI 每次开始新页面前先读取契约，列出相关规则和冲突；完成后报告遵守项、例外和未覆盖状态。任何会改变业务或责任边界的例外，都要等待人工确认。​</li></ul>
+<p>​</p>
+<h3>先别问“能不能用”，先问“我喜欢它什么”​</h3>
+<p>下面这个开关很有视觉冲击力。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-c45b60a86ae84123.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-c45b60a86ae84123.png" alt="飞书文档 - 图片" width="1108" height="570" loading="lazy"></a>
+<p>v它首先是一个 Switch 组件。视觉上混合了 3D 拟物、玻璃材质、新拟态、内外阴影和绿色光晕。​</p>
+<p>如果直接放进企业工单工作台，会有几个问题：装饰比状态更抢眼；高光可能影响开关状态识别；大量使用会降低信息密度；动效和阴影还会增加实现与维护成本。​</p>
+<p>但这不代表整张参考图没有价值。可以继续问：我喜欢的是胶囊轮廓、绿色反馈、玻璃材质，还是滑动时的弹性感？​</p>
+<p>只要回答出其中一项，AI 就能开始适配。​</p>
+<p>再看这张卡片。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-9dbdcbfe19c0ba8f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-9dbdcbfe19c0ba8f.png" alt="飞书文档 - 图片" width="1200" height="462" loading="lazy"></a>
+<p>它接近浅色 Soft UI：低饱和蓝灰、大圆角、柔和阴影、按钮轻微浮起、留白充足。​</p>
+<p>整套搬进高密度后台，卡片之间的边界可能太弱。不过我们仍然可以保留蓝灰色和柔和感，只给 AI 建议卡增加轻微浮起，表格与风险区继续使用清楚的 1px 边框。​</p>
+<p>这就是“风格适配”：保留喜欢的原因，修改妨碍任务的部分。​</p>
+<h3> 四种处理办法​</h3>
+<p><strong>换一个更合适的页面</strong>​</p>
+<p>3D 玻璃开关不适合工单列表，却可以用在产品官网的 Hero、功能演示或课程宣传页。​</p>
+<p>企业产品和宣传页可以共享品牌色与字体，不必共用同一种按钮和动效。一个负责工作，一个负责让人产生兴趣。​</p>
+<p><strong>拆出可以迁移的特征</strong>​</p>
+<p>不要给 AI 一句“把整个网站做成这种风格”。把参考拆成几项更容易控制：​</p>
+<ul><li>•色彩：低饱和蓝灰或绿色状态反馈；​</li></ul>
+<ul><li>•几何：胶囊形、圆角大小和卡片比例；​</li></ul>
+<ul><li>•层级：边框、阴影和浮起程度；​</li></ul>
+<ul><li>•动效：切换速度、弹性和透明度变化。​</li></ul>
+<p>只选真正喜欢的部分。剩余规则继续服从产品原来的设计系统。​</p>
+<p><strong>降低视觉强度</strong>​</p>
+<p>很多“好看但不合适”的风格，不需要彻底删除，只需要降级。​</p>
+<p>例如把强烈玻璃质感改成轻微半透明，把多层阴影改成单层浅阴影，把发光动画改成短暂状态反馈，把大圆角改成与现有组件一致的圆角。​</p>
+<p>原来的气质还在，操作不会被装饰压住。​</p>
+<p><strong>只放在一个局部</strong>​</p>
+<p>企业工作台不适合整页新拟态，不等于所有卡片都必须完全扁平。​</p>
+<p>可以把柔和层级留给 AI 建议卡、空状态、首次引导或运行结果摘要。表格、表单、权限和危险操作仍保持清晰、稳定。​</p>
+<p>局部使用还有一个好处：这个视觉重点会显得更特别，而不是铺满以后变成噪音。​</p>
+<h3>安装 <code>$choose-ui-with-ai</code> 后，AI 会怎样处理？​</h3>
+<p>把一张喜欢的参考图交给普通 AI，它很可能直接模仿颜色、阴影和排版。​</p>
+<p>安装 UI 选型 Skill 后，流程会多几步。​</p>
+<p>AI 会先识别这是什么组件，再拆分布局、视觉语言、材质效果和动效。接着判断它准备放在企业工作台、宣传页还是两者之间的公共区域。​</p>
+<p>然后输出三张清单：​</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-031b32cc9bb3314b.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-031b32cc9bb3314b.png" alt="Sheet" width="342" height="221" loading="lazy"></a></figure>
+<p>如果参考仍有使用价值，Skill 会把它放进真实业务内容里做适配稿。对比时保持布局、文字和数据不变，只调整视觉强度或应用范围。​</p>
+<p>接下来还要做一次业务检查：主次操作是否清楚，风险是否醒目，文字对比度够不够，Loading、Disabled、Error 和人工确认是否完整，长时间使用会不会疲劳。​</p>
+<p>通过以后，AI 才会把选中的部分写成 Design Tokens 和组件规则。以后开发其他页面，不能因为又看到一张漂亮截图，就把整套风格换掉。​</p>
+<h3>人需要做的决定并不多​</h3>
+<p>使用者不用回答“这是不是新拟态”或者“阴影模糊半径应该是多少”。只要告诉 AI：​</p>
+<ol><li>1.喜欢参考里的什么感受或细节；​</li></ol>
+<ol><li>2.想把它用在哪个页面或组件；​</li></ol>
+<ol><li>3.哪些内容不能影响，例如信息密度、风险识别或阅读；​</li></ol>
+<ol><li>4.看完适配稿后，选择更接近自己预期的一版。​</li></ol>
+<p>像“我喜欢图二的柔和感，但边界要清楚一点”，已经是一条可执行的设计反馈。​</p>
+<h3>可以直接交给 AI 的提示词​</h3>
+<pre><code>代码块​Plain Text使用 $choose-ui-with-ai 分析这张我喜欢的 UI 参考。​​先判断它属于什么组件、布局、视觉语言、材质效果和动效；​再判断它适合企业工作台、宣传页，还是只适合作为局部点缀。​​</code></pre>
+<p>收藏好看的界面没有错。真正需要练习的是把“我想要这个”说得更具体一点：我想要它的颜色、轮廓、层级，还是动效？​</p>
+<p>​</p>
+<h2 id="section-5">第五部分：Vibe Coding前的技术选型​</h2>
+<blockquote><p>​vibe coding 可以快速生成页面，却不会自动保证：权限真的在服务端、AI 的回答真的有依据、人工真的能接管、失败真的能追溯。​​</p></blockquote>
+<h3>01｜技术选型任务书：先规定 AI 要证明什么​</h3>
+<p>技术选型不是让 AI 说“推荐 Next.js、PostgreSQL、某某模型”。​</p>
+<p>它要先回答：<strong>为了让这个产品可交付，哪些事实必须被证明？</strong>​</p>
+<h5><strong>项目范围</strong>​</h5>
+<p>这是一个企业售后工单工作台。客服处理“耳机左耳无声、希望退货”这类工单时，AI 可以分类、检索知识、起草回复；人工负责编辑、确认或转人工。第一版只使用合成数据，不执行真实退款、改订单或外发消息。​</p>
+<h5><strong>任务书的六条通过标准</strong>​</h5>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-49b96a17a075964c.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-49b96a17a075964c.png" alt="Sheet" width="636" height="290" loading="lazy"></a></figure>
+<a class="original-image" href="/assets/original/enterprise-agent-build-2ecb66542028677c.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-2ecb66542028677c.png" alt="飞书文档 - 图片" width="1200" height="318" loading="lazy"></a>
+<h4><strong>让 AI 生成任务书的起始 Prompt</strong>​</h4>
+<p>把下面这段放在开始技术选型的第一轮，而不是直接问“你推荐什么技术栈”。​</p>
+<p>你正在为一个企业 AI 产品做技术选型，而不是直接写完整代码。​</p>
+<pre><code>代码块​Markdown你正在为一个企业 AI 产品做技术选型，而不是直接写完整代码。​​先根据产品原型，列出必须被验证的能力：权限、数据写入、并发、AI 输出、知识引用、人工确认、固定评测、审计与异步任务。​​对每一层只给 2～3 个候选。每个候选必须写清：​1. 它解决的产品风险；​2. 最小验证动作；​3. 通过标准与停止条件；​4. 成功或失败要保留的测试文档/截图；​5. 选择、淘汰或延后的理由。​​只用合成数据。没有真实证据时只能写“待验证”，不得写“已选择”。​AI 输出不能直接成为业务事实：所有权限、来源、风险和高风险动作都必须由服务端规则与人工确认决定。​</code></pre>
+<p>这段 Prompt 的作用不是让 AI 替你决定，而是强制它先把“应该如何证明”写出来。你作为产品负责人，只需要看每一个通过标准是否足以保护你的业务。​</p>
+<h3> 02｜系统架构：把一张看不清的总图拆成三条职责线​</h3>
+<p><strong>A. 用户与业务事实</strong>​</p>
+<p>前端负责显示和交互；API 负责权限与业务规则；PostgreSQL 保存工单、会话、人工确认和审计。浏览器看到“管理员按钮”，不等于它拥有管理员权限。​</p>
+<p><strong>B. AI 建议如何进入人工闭环</strong>​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-535f899727d28fac.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-535f899727d28fac.png" alt="飞书文档 - 图片" width="1200" height="332" loading="lazy"></a>
+<p>模型生成的是“建议”，不是“企业已经作出的回复”。引用必须来自本轮检索片段；命中质量、退换货、安全、补偿、个人信息或外发等场景时，服务端强制人工确认。​</p>
+<p><strong>C. 长任务与质量验证</strong>​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-629470e6873619f1.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-629470e6873619f1.png" alt="飞书文档 - 图片" width="1200" height="497" loading="lazy"></a>
+<p>文档索引、批量评测这类长任务不应该堵住页面请求。它们进入 Worker，并留下状态、重试、失败原因和幂等记录。​</p>
+<h3> 03｜边界说明：每层负责什么，不负责什么​</h3>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-d6d14d328b95edff.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-d6d14d328b95edff.png" alt="Sheet" width="837" height="25" loading="lazy"></a></figure>
+<p>一句话记住：<strong>改变业务事实的事情，必须经过 API、数据库和审计；模型和页面都不能绕过这一层。</strong>​</p>
+<h3> 04｜DeepSeek 真实流式与结构化输出验证​</h3>
+<p>我只使用一张合成售后工单和一条合成知识规则，要求模型以 SSE 流式返回结构化结果：​</p>
+<pre><code>代码块​JSON{​  "classification": "质量问题分类",​  "priority": "优先级",​  "sources": ["知识片段 ID"],​  "draft_reply": "回复草稿",​  "risk_level": "风险等级",​  "requires_human_confirmation": true,​  "next_action": "下一步建议"​</code></pre>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-1e7e987e4e7bf155.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-1e7e987e4e7bf155.png" alt="Sheet" width="526" height="378" loading="lazy"></a></figure>
+<p>这个验证的正确结论不是“模型成功了”，而是：<strong>协议可以交给模型，业务可信度不能交给模型。</strong>​</p>
+<h3>05｜技术选型对比表 v0.1​</h3>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-70bcbb395b37ca98.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-70bcbb395b37ca98.png" alt="Sheet" width="774" height="25" loading="lazy"></a></figure>
+<p>“已选择”表示已有本项目的验证证据；“暂选”是方向明确、正式开发还需验证；“延后”不是不好，而是现在引入会增加不必要的复杂度。​</p>
+<h3> 06｜最终选型与淘汰理由​</h3>
+<p><strong>第一版技术组合</strong>​</p>
+<pre><code>代码块​Plain TextNext.js + React + TypeScript​        ↓​独立 TypeScript API​        ↓​PostgreSQL​  ├─ 工单、会话、版本、审计​  ├─ 知识元数据、AI 运行、人工确认​  ├─ 固定评测与任务状态​</code></pre>
+<p><strong>关键淘汰与延后</strong>​</p>
+<ul><li>•Go 不做首版主 API： 它能通过相同权限用例，但会为课程项目增加跨语言维护成本；高并发或 Go 工程展示是重新比较的触发条件。​</li></ul>
+<ul><li>•默认 PostgreSQL FTS 不做中文主检索： 不能可靠支持中文命中与引用责任。​</li></ul>
+<ul><li>•Redis 不进入第一版： PostgreSQL 任务表已验证能满足状态、重试、幂等与审计；真实瓶颈出现后再升级。​</li></ul>
+<ul><li>•不绑定单一模型供应商： 模型行为、价格、可用性会变化，业务层只依赖统一适配契约。​</li></ul>
+<p>有三项主动留到下一份技术选型任务书：Prisma/Drizzle 的公平比较、真实中文 embedding 召回、云部署环境验证。没有证据，就不写“已经选完”。​</p>
+<h3> 07｜AI 可执行工程规范​</h3>
+<p>后续让 AI 开发时，必须持续遵守这 10 条：​</p>
+<ol><li>1.前端只负责呈现和交互；权限、数据写入、业务规则由服务端决定。​</li></ol>
+<ol><li>2.每个受保护接口先验证会话、账号状态、角色与资源归属。​</li></ol>
+<ol><li>3.工单写入必须携带 <code>version</code>；冲突返回 <code>409</code>，不自动覆盖。​</li></ol>
+<ol><li>4.AI 只获得后端提供的脱敏、授权上下文；不能直接访问数据库或任意工具。​</li></ol>
+<ol><li>5.模型返回的来源只能来自本轮检索片段 ID。​</li></ol>
+<ol><li>6.质量、退换货、安全、补偿、个人信息、外发等场景，服务端强制人工确认。​</li></ol>
+<ol><li>7.AI 原稿、人工终稿、确认人、确认时间、模型/提示词/知识版本和失败原因必须落库。​</li></ol>
+<ol><li>8.知识索引和固定评测进入 Worker；任务有 ID、幂等键、最大重试、取消条件和人工升级出口。​</li></ol>
+<ol><li>9.关键允许、拒绝、失败、重试、确认、转人工都写审计；不写入密钥、完整 token 或未脱敏数据。​</li></ol>
+<ol><li>10.每轮只做一个实验或验收项；改完保存测试文档或截图。没有证据，就写“待验证”。​</li></ol>
+<h3>08｜交付完成度审计​</h3>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-25585df4860bac23.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-25585df4860bac23.png" alt="Sheet" width="679" height="25" loading="lazy"></a></figure>
+<p>这就是技术选型真正该交付的东西：不是一张“技术栈推荐表”，而是一份让 AI 可以执行、让产品负责人可以判断、让后续开发不会偏航的任务书与证据链。​</p>
+<p>​</p>
+<h2 id="section-6">第六部分：生成开发任务​</h2>
+<blockquote><p>​产品原型告诉 AI 页面长什么样，技术选型告诉 AI 使用什么技术，却没有告诉它：先实现什么、后实现什么；每个阶段做到什么程度才能停；失败需要留下什么证据；什么情况必须交还给人决定。​​</p></blockquote>
+<a class="original-image" href="/assets/original/enterprise-agent-build-4571c8ce5c9c67c8.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-4571c8ce5c9c67c8.png" alt="飞书文档 - 图片" width="1200" height="667" loading="lazy"></a>
+<h3>PRD、技术选型和开发任务书，解决的是三类问题​</h3>
+<blockquote><p>​<strong>以企业售后工单 AI 工作台为例：</strong>​​</p></blockquote>
+<ul><li>•PRD 规定“客服可以让 AI 起草回复，但高风险动作必须人工确认”。​</li></ul>
+<ul><li>•技术选型规定“使用独立 TypeScript API、PostgreSQL、模型适配层和服务端风险校验”。​</li></ul>
+<ul><li>•开发任务书继续把它变成可以执行的顺序：先有可靠的工单与知识数据，再接模型；先保存 AI 原稿，再实现人工终稿；确认、拒绝和转人工都能追溯后，才算 Human-in-the-loop 完成。​</li></ul>
+<ul><li>•任务书不是另一份需求文档。它是产品规则通往代码之间的施工顺序和验收合同。​</li></ul>
+<h3>先写一份总任务书，冻结第一版终点​</h3>
+<p>第一版的终点不是“七个页面都能打开”，而是一条完整业务闭环：​</p>
+<pre><code>代码块​Plain Text登录​</code></pre>
+<p>这条链路只使用合成数据，可以公开演示，但不连接真实客户、支付、退款、改单或消息渠道。​</p>
+<p>总任务书同时冻结两类边界。​</p>
+<p>第一版要做：预置角色、七个页面、AI 分类与引用、人工确认、异常状态、审计和固定评测。​</p>
+<p>第一版不做：自由注册、计费、复杂多租户、移动 App、真实外发和复杂多 Agent。​</p>
+<p>把“不做什么”写进去非常重要。AI 很擅长根据常见产品模式补全功能。如果没有边界，它可能主动增加注册、通知、支付、组织管理，最后把一个可完成的第一版扩展成没有尽头的平台。​</p>
+<h3>再把第一版拆成 D01–D10​</h3>
+<p>我们最终得到 1 份总任务书、10 份阶段任务书和 1 份执行状态索引。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-891098e8cd4867d7.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-891098e8cd4867d7.png" alt="飞书文档 - 图片" width="1200" height="720" loading="lazy"></a>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-8617e027d9070bad.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-agent-build-8617e027d9070bad.png" alt="Sheet" width="300" height="150" loading="lazy"></a></figure>
+<p>这个顺序不是按页面排列，而是按依赖排列。​</p>
+<p>D05 的 AI 运行依赖 D03 的工单和 D04 的知识；否则模型只能面对临时拼接的数据。​</p>
+<p>D06 的人工确认依赖 D05 已经保存 AI 原稿；否则无法比较 AI 建议和人工终稿。​</p>
+<p>D07 的固定评测依赖知识版本和 AI 运行版本；否则两次得分没有可比性。​</p>
+<p>D09 全链路验收通过以后，D10 才允许部署。只要出现越权、敏感泄露、数据静默覆盖、伪来源或人工确认被绕过，就停止部署，回到对应阶段修复。​</p>
+<p>任务书真正管理的不是待办事项，而是依赖和风险。​</p>
+<h3>每份任务书都使用同一套结构​</h3>
+<p>为了让 AI 可以稳定执行，D01–D10 都包含这些内容：​</p>
+<ol><li>1.阶段目标。​</li></ol>
+<ol><li>2.前置输入和依赖。​</li></ol>
+<ol><li>3.本阶段做什么。​</li></ol>
+<ol><li>4.本阶段明确不做什么。​</li></ol>
+<ol><li>5.涉及的数据、接口、页面和状态。​</li></ol>
+<ol><li>6.需要交付的代码、文档与截图。​</li></ol>
+<ol><li>7.验收标准和停止条件。​</li></ol>
+<ol><li>8.需要人选择的事项。​</li></ol>
+<ol><li>9.可直接交给 AI 的执行 Prompt。​</li></ol>
+<p>例如 D04“企业知识库与检索”不是一句“接入 RAG”。任务书要求使用至少 10 份合成知识和 20 条中文查询，验证直接命中、近义表达、旧政策、停用文档、无答案和相似但错误的知识。​</p>
+<p>每个结果必须返回文档 ID、版本和片段 ID；停用文档不能进入新检索；没有可靠答案时必须允许“无命中”，不能拿相似文本凑答案。​</p>
+<p>只有真实中文召回通过，pgvector 才能从“首选候选”变成正式选择。​</p>
+<p>再比如 D05“AI 运行与流式输出”，不只要求模型能说话，而是要覆盖：正常流式、主动取消、超时、结构解析失败、非法来源、风险强制升级和安全降级。​</p>
+<p>模型返回的来源必须在本轮检索白名单里。质量、退换货、安全、补偿、个人信息和外发等场景，由服务端强制进入人工确认，模型不能自行降级。​</p>
+<p>这就是任务书的价值：把“接入 AI”变成一组可检查的业务事实。​</p>
+<h3>不是所有任务都要提前写到函数级别​</h3>
+<p>先完成所有任务书，不等于采用僵硬的瀑布开发。​</p>
+<p>我们提前冻结的是目标、依赖、边界、验收和证据；不会提前规定每个函数名、文件名和实现细节。​</p>
+<p>因为真正进入 D01 后，ORM 的实际验证可能改变数据访问方式；进入 D04 后，中文召回结果可能改变检索方案；进入 D10 后，部署实验可能改变平台选择。​</p>
+<p>任务书应该允许实现根据证据变化，但不允许产品责任和验收标准悄悄消失。​</p>
+<h3>每个阶段都有一道“人工闸门”​</h3>
+<p>状态索引只允许五种状态：未开始、进行中、待人工验收、已冻结、阻塞。​</p>
+<p>AI 写完代码并跑完自测，只能把阶段改成“待人工验收”。​</p>
+<p>人确认范围、证据、失败和已知限制后，它才能变成“已冻结”。只有前置阶段全部冻结，下一阶段才能开始。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-097dddac0565d911.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-097dddac0565d911.png" alt="飞书文档 - 图片" width="1200" height="667" loading="lazy"></a>
+<pre><code>代码块​JavaScript读取任务书和前置证据​→ AI 列出影响文件、风险和验收动作​→ AI 实现当前范围​→ 自动测试 + 页面验收​→ 保存成功和失败证据​→ 人工验收​→ 冻结后进入下一阶段​</code></pre>
+<p>人的工作不再是逐行指导 AI 写代码，而是做四种选择：范围是否正确、验收是否足够、风险是否可以接受、是否允许进入下一阶段。​</p>
+<h3>可以直接交给 AI 的总控 Prompt​</h3>
+<pre><code>代码块​Plain Text</code></pre>
+<p>这段 Prompt 的重点不是让 AI 更努力，而是让 AI 知道自己什么时候应该停、应该证明什么、什么时候必须把决定还给人。​</p>
+<h3>这个阶段最终交付了什么​</h3>
+<p>目前，我们已经完成：​</p>
+<ul><li>•D00 第一版开发总任务书。​</li></ul>
+<ul><li>•D01–D10 十份阶段开发任务书。​</li></ul>
+<ul><li>•一份任务书索引与执行状态表。​</li></ul>
+<ul><li>•每个阶段的范围、依赖、验收、证据、人工选择点和 AI Prompt。​</li></ul>
+<p>正式开发还没有开始。D00 当前是“待人工验收”，D01–D10 是“未开始”。​</p>
+<p>这个状态不是项目停滞，而是说明：我们已经知道接下来每一步为什么做、做到什么算完成、发现什么问题必须停下来。​</p>
+<p>AI 时代的开发能力，不只是让 AI 一次生成更多代码。​</p>
+<p>更重要的是，把一个复杂项目拆成 AI 能执行、人能判断、失败能追溯的连续任务。​</p>
+<p>​</p>
+<h2 id="section-7">第七部分：AI写代码​</h2>
+<blockquote><p>​开发任务书冻结以后，AI 终于开始写正式代码。我们没有先接模型，也没有先做最吸引人的聊天界面。​​</p></blockquote>
+<a class="original-image" href="/assets/original/enterprise-agent-build-59b1dff7d49ad317.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-59b1dff7d49ad317.png" alt="飞书文档 - 图片" width="1200" height="667" loading="lazy"></a>
+<h3>第一阶段不是选 ORM，而是让两个候选做同一道题​</h3>
+<p>D01 需要在 Prisma 和 Drizzle 之间做选择。​</p>
+<p>如果只让 AI 解释概念，它可以给出一张很完整的优缺点表，但这张表回答不了当前项目真正关心的问题：工单更新、人工确认和审计必须在同一个事务里成功；只要中间一步失败，就不能留下半条记录。​</p>
+<p>所以两个候选接受了同一组实验：​</p>
+<ul><li>•从空数据库执行迁移；重复初始化不能产生脏数据；​</li></ul>
+<ul><li>•正常事务同时更新工单、人工结果和审计；工单版本过期时返回冲突；​</li></ul>
+<ul><li>•中途制造故障，检查所有写入是否回滚；读取工单及最近一次处理摘要。​</li></ul>
+<aside>⭕ <p>最终 Prisma 和 Drizzle 都能完成核心事务。第一版选择 Prisma，不是因为它在所有项目中都更好，而是它在当前 Next.js + TypeScript 项目里减少了 AI 生成迁移、类型和数据访问代码时的语言切换，并且实验已经证明事务和回滚满足要求。​</p></aside>
+<p>这里真正值得复用的方法是：技术选择不要问“谁更流行”，要让候选解决同一个业务问题，再比较证据。​</p>
+<h3>登录成功，不代表权限系统已经完成​</h3>
+<p>D02 一共准备了五个合成账号：一线客服、另一团队客服、客服主管、管理员和只读访客。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-33423b3ab703dbcd.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-33423b3ab703dbcd.png" alt="飞书文档 - 图片" width="1200" height="800" loading="lazy"></a>
+<p>我们验证的不只是“账号密码能不能登录”，而是下面这些情况：​</p>
+<ul><li>•未登录访问受保护接口，返回 401；​</li></ul>
+<ul><li>•已登录但没有动作权限，返回 403；​</li></ul>
+<ul><li>•资源不属于当前身份范围，返回 404，避免泄露资源是否存在；​</li></ul>
+<ul><li>•浏览器伪造 <code>role=admin</code>、<code>x-role</code> 或 <code>x-user-id</code>，服务端仍然按照原身份拒绝；​</li></ul>
+<ul><li>•只读访客不能写入；​</li></ul>
+<ul><li>•账号停用后，已有会话立即撤销；​</li></ul>
+<ul><li>•原始会话值不进入数据库，只保存哈希。​</li></ul>
+<a class="original-image" href="/assets/original/enterprise-agent-build-eb9559f191861db2.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-eb9559f191861db2.png" alt="飞书文档 - 图片" width="1200" height="800" loading="lazy"></a>
+<p>这张截图的重要之处不是页面出现了“无权限”三个字，而是这个结果来自真实服务端接口。​</p>
+<p>前端隐藏入口只能改善体验，不能构成安全。用户完全可以绕过页面直接请求 API。真正的权限必须在服务端重新验证会话、角色、资源归属和动作。​</p>
+<h3>工单页面首先决定“最少展示什么”​</h3>
+<p>D03 开始实现工单列表、详情、领取、更新和备注。​</p>
+<p>一线客服可以看到自己负责的完整工单；同组未领取工单只展示主题、分类和优先级等最小摘要；另一团队的工单不会出现在结果中；只读访客只能访问指定演示集。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-9590771e8aac36f6.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-9590771e8aac36f6.png" alt="飞书文档 - 图片" width="1200" height="1125" loading="lazy"></a>
+<p>这个设计提醒了我：页面字段不是“数据库里有什么就展示什么”。每个字段都应该回答：当前角色完成任务真的需要它吗？​</p>
+<p>企业产品的权限经常不是“整页能看或不能看”，而是同一个对象在不同角色下拥有不同的信息密度和动作范围。​</p>
+<h3>两个人同时修改，不能让后保存的人偷偷覆盖前一个人​</h3>
+<p>工单领取和编辑采用了乐观锁。每次写入都必须携带当前 <code>version</code>。​</p>
+<p>如果客服打开页面后，另一位同事已经修改了这张工单，旧页面再提交时，服务端返回 409。页面保留尚未提交的选择，让人决定重新加载还是重新应用，而不是静默覆盖别人的结果。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-83c36e89cd080083.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-83c36e89cd080083.png" alt="飞书文档 - 图片" width="1200" height="965" loading="lazy"></a>
+<p>这类失败状态在演示产品里很容易被省略，但它直接决定企业系统能不能承担多人协作。​</p>
+<p>第一版没有做复杂自动派单和消息队列。我们的并发目标很克制：先证明不会静默丢失数据，再讨论更高吞吐量。​</p>
+<h3>页面报错也必须给人下一步​</h3>
+<p>API 中断时，工单列表不能只剩空白，也不能把“请求失败”显示成“当前没有工单”。页面需要说明系统暂时不可用，保留当前筛选条件，并提供重试入口。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-eaa21308e9aaa545.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-eaa21308e9aaa545.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
+<p>空数据、筛选无结果、无权限、服务异常和真实没有工单，是五种不同状态。它们看起来都可能是“列表里没有内容”，但对用户的解释和下一步完全不同。​</p>
+<h3>每一阶段都要留下失败证据​</h3>
+<p>D01 保存迁移、事务、冲突和回滚结果；D02 保存允许与拒绝矩阵；D03 保存正常页面、无结果、403、409 和 API 中断截图。​</p>
+<p>AI 完成自测后，只能把阶段改成“待人工验收”。我检查范围、证据和已知限制，再回复“验收通过并冻结”。前一阶段没有冻结，下一阶段不能开始。​</p>
+<p>这样做以后，我不需要逐行判断代码写得漂不漂亮。我只需要判断：业务事实是否成立，失败时会不会伤害用户，证据是否足以支持“完成”这个结论。​</p>
+<p>可以直接交给 AI 的执行要求：​</p>
+<pre><code>代码块​Plain Text先不要接入模型。​​请按数据一致性、服务端权限、工单核心业务三个阶段执行。每阶段分别列出正常路径、失败路径、权限边界、自动测试、页面截图、已知限制和停止条件。​​所有权限由服务端决定；浏览器角色参数不构成授权。​所有关键写入必须验证事务回滚和版本冲突，不得静默覆盖。​</code></pre>
+<p>到这里，项目终于有了可以信任的业务地基。下一步才进入 D04：不是把几份 PDF 塞进向量库，而是用一套合成企业文档，真正验证中文检索、版本、停用和无答案处理。​</p>
+<p>​</p>
+<h2 id="section-8">第八部分：搭建RAG知识库​</h2>
+<blockquote><p>​很多 AI 项目的 RAG 演示是这样的：上传几份 PDF，输入一个问题，页面返回一段看起来相关的回答。​​</p></blockquote>
+<a class="original-image" href="/assets/original/enterprise-agent-build-1e6cfadcee9ebd61.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-1e6cfadcee9ebd61.png" alt="飞书文档 - 图片" width="1200" height="667" loading="lazy"></a>
+<h3>先模拟企业真实文档​</h3>
+<p>我们生成了 14 份合成企业文档、15 个版本和 56 个片段，内容包括：​</p>
+<ul><li>•退换货和保修政策；物流异常、错发漏发和配件处理；​</li></ul>
+<ul><li>•电子发票与优惠赠品规则；​</li></ul>
+<ul><li>•耳机、扫地机器人和投影仪故障排查；客户信息与权限边界；​</li></ul>
+<ul><li>•高风险动作与转人工规则；一份已经停用的旧政策。​</li></ul>
+<p>这些文档故意包含近义表达、相似产品、旧版本和“看起来相关但不能作为答案”的片段。因为只用标准答案做测试，很容易得到虚假的高召回率。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-b4afc17f3308868f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-b4afc17f3308868f.png" alt="飞书文档 - 图片" width="1200" height="750" loading="lazy"></a>
+<h3>Embedding 不是把文档“变成 RAG”​</h3>
+<p>Embedding 模型负责把文本转换成可以比较语义距离的向量。它既不是知识库，也不会自动生成答案。​</p>
+<p><strong>完整路径是：</strong>​</p>
+<pre><code>代码块​Plain Text文档​→ 解析与分块​→ Embedding 向量​→ 存入 pgvector​→ 查询同样转成向量​→ 找到相似片段​→ 权限、版本和状态过滤​→ 把可靠片段交给模型​</code></pre>
+<p>我们比较了 BGE 和 E5 的真实中文 Embedding 结果，而不是只比较参数量和排行榜。评测查询包含直接命中、口语表达、近义词、旧政策、无答案以及相似但错误的产品。​</p>
+<p>最终冻结的是“小规模企业知识库使用 pgvector”的结论，不是“pgvector 适合所有规模”。​</p>
+<h3>引用必须能回到原文​</h3>
+<p>每个检索结果都返回文档 ID、版本、章节、片段 ID、摘要和得分。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-5be89e74ab954c41.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-5be89e74ab954c41.png" alt="飞书文档 - 图片" width="1200" height="750" loading="lazy"></a>
+<p>页面展示“《投影仪 P2 故障排查》v1、projection-limit、score 0.916”，比显示一句“根据知识库”更有价值。​</p>
+<p>因为客服和主管需要判断：这段依据是不是当前生效版本？它是否真的支持 AI 的建议？出现争议时能否打开原文？​</p>
+<p>模型生成的 <code>sources</code> 也不能随便写。服务端只接受本轮检索白名单中的片段 ID。模型引用不存在的文档，或者引用本轮没有检索到的内容，会被直接判定为非法来源。​</p>
+<h3>停用不是删除，历史也不能被改写​</h3>
+<p>企业政策经常更新。旧版本不能继续参与新检索，但过去已经处理完成的工单仍然需要保留当时使用的知识快照。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-22c336a58307dccc.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-22c336a58307dccc.png" alt="飞书文档 - 图片" width="1200" height="750" loading="lazy"></a>
+<p>因此，停用操作需要确认影响：它会退出新的检索和未开始的索引任务，但历史引用仍然保留。系统不能为了“保持最新”而偷偷把过去工单的来源换成新政策。​</p>
+<p>这是企业 RAG 和普通问答工具的重要区别：知识不仅要能搜，还要有版本、状态和时间责任。​</p>
+<p>真正的验收不是“回答像不像”，而是 Top-k 里有没有正确来源​</p>
+<p>我们为中文检索准备了固定查询，记录每一题 Top 3 是否出现正确片段、旧文档是否被排除、无答案是否正确拒绝。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-e5350cc79d9c99b0.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-e5350cc79d9c99b0.png" alt="飞书文档 - 图片" width="1200" height="900" loading="lazy"></a>
+<p>第一版最终达到 Top 3 门槛，但不是满分：24 题中有 2 条保守地返回无命中，Top 3 为 90.48%。这说明检索可以进入下一阶段，但不能宣称已经充分优化。​</p>
+<p>把失败保留下来，比把数字修饰得漂亮更重要。以后更换 Embedding、分块方式或阈值时，才能知道改善了什么，又伤害了什么。​</p>
+<h3>没有可靠答案，也是一种正确结果​</h3>
+<p>RAG 最大的风险，不是回答“不知道”，而是从相似材料中拼出一个听起来合理的错误答案。​</p>
+<a class="original-image" href="/assets/original/enterprise-agent-build-99f5ae1c6f8be8fa.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-99f5ae1c6f8be8fa.png" alt="飞书文档 - 图片" width="1200" height="900" loading="lazy"></a>
+<p>当查询没有达到可靠阈值，系统返回“无可靠命中”，保留查询和过滤信息，并把工单交给人工。它不会为了让界面有内容而塞进相似文档。​</p>
+<p>在企业产品里，诚实的无答案通常比流畅的错误答案更有价值。​</p>
+<h3>文档变多以后，RAG 选型会改变​</h3>
+<p>10 万片段规模实验中，过滤后的近似召回没有达到正确率门槛。因此第一版只冻结小规模方案。​</p>
+<p>规模变化会同时改变：​</p>
+<ul><li>•索引构建时间和内存；​</li></ul>
+<ul><li>•权限过滤后的召回质量；​</li></ul>
+<ul><li>•更新和停用传播速度；​</li></ul>
+<ul><li>•多租户隔离；​</li></ul>
+<ul><li>•备份与恢复；​</li></ul>
+<ul><li>•检索延迟和成本。​</li></ul>
+<p>当知识规模、并发或隔离要求真正成为瓶颈时，再比较独立中文检索服务或托管向量库。第一版没有提前增加一个平台和同步链路。​</p>
+<p>可以直接交给 AI 的 RAG 验收要求：​</p>
+<pre><code>代码块​Plain Text</code></pre>
+<p>完成 D04 后，模型终于有了受控、可追溯的企业上下文。下一步不是让 DeepSeek 直接替客服回复，而是把真实流式输出接入来源校验、风险规则和 Human-in-the-loop。​</p>
+<p>​</p>
+<h2 id="section-9">第九部分：验收AI做的网站​</h2>
+<blockquote><p>​即使固定评测通过、审计记录完整，很多 AI 写代码的项目还是会在“自动测试通过、页面能打开、AI 说已完成”这里结束。​​</p></blockquote>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-36228633edd9995d.png" aria-label="查看原图：从截图和复现路径到修复、回归与冻结"><img src="/assets/original/enterprise-agent-build-36228633edd9995d.png" alt="从截图和复现路径到修复、回归与冻结" width="1200" height="667" loading="lazy"></a><figcaption>附件不支持打印从截图和复现路径到修复、回归与冻结​</figcaption></figure>
+<h3>验收必须使用生产模式​</h3>
+<p>开发服务器会提供热更新、额外调试能力和不同的资源加载行为。它能正常打开，不代表正式构建也可靠。​</p>
+<p>D09 重新执行 TypeScript 检查和 Next.js production build，再在正式模式下验证：​</p>
+<ul><li>•登录与角色；工单列表；​</li></ul>
+<ul><li>•工单详情和 AI 建议；企业知识库；固定评测；​</li></ul>
+<ul><li>•管理与审计；首页与退出。​</li></ul>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-7cadb18d640a0774.png" aria-label="查看原图：production build 下的工单列表，而不是设计稿或开发服务器]"><img src="/assets/original/enterprise-agent-build-7cadb18d640a0774.png" alt="production build 下的工单列表，而不是设计稿或开发服务器]" width="978" height="1009" loading="lazy"></a><figcaption>附件不支持打印production build 下的工单列表，而不是设计稿或开发服务器]​</figcaption></figure>
+<p>验收的对象不是某一张漂亮截图，而是页面、数据、接口和状态能否共同完成任务。​</p>
+<h3>“这个界面有问题”也可以变成有效需求​</h3>
+<p>比如在1028px 宽度打开工单详情，左栏下沉，三栏关系被破坏。​</p>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-3be5db5d7b390e90.png" aria-label="查看原图：1280px 断点下左侧业务栏下沉"><img src="/assets/original/enterprise-agent-build-3be5db5d7b390e90.png" alt="1280px 断点下左侧业务栏下沉" width="1200" height="675" loading="lazy"></a><figcaption>附件不支持打印1280px 断点下左侧业务栏下沉​</figcaption></figure>
+<p>我不需要先知道 CSS Grid、断点或最小宽度怎么写。我提供了四类信息：​</p>
+<ol><li>1.当前页面和浏览器宽度；​</li></ol>
+<ol><li>2.实际截图；​</li></ol>
+<ol><li>3.期望仍然保持三栏业务关系；​</li></ol>
+<ol><li>4.不允许通过缩小到无法阅读来解决。​</li></ol>
+<p>AI 负责定位布局规则、修改并重新截图。我的责任是判断业务结构是否恢复。​</p>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-14145efece1ed02b.png" aria-label="查看原图：同一 1280px 条件下恢复冻结的三栏结构"><img src="/assets/original/enterprise-agent-build-14145efece1ed02b.png" alt="同一 1280px 条件下恢复冻结的三栏结构" width="1200" height="675" loading="lazy"></a><figcaption>附件不支持打印同一 1280px 条件下恢复冻结的三栏结构​</figcaption></figure>
+<p>不会前端，不等于只能说“感觉怪怪的”。只要能说清场景、现象、影响和期望，AI 就能把它转换成技术问题。​</p>
+<h3>字体和按钮比例也属于验收​</h3>
+<p>这一轮发现正文大量使用 8～11px，而按钮接近 14px。结果是操作入口很抢眼，真正需要阅读的客户消息、知识来源和风险说明反而显得弱。​</p>
+<p>修复时没有简单把所有文字放大，而是重新建立层级：正文负责持续阅读，标题和关键结论负责定位，辅助信息可以更小；按钮字号不应该压过业务内容。​</p>
+<p>这类问题不会让自动测试失败，却会让使用者更容易漏看证据和风险。在企业 AI 工作台里，它不是纯审美问题，而是<strong>信息优先级问题</strong>。​</p>
+<h3>横向溢出不能只把 <code>overflow: hidden</code> 加上去​</h3>
+<p>工单详情曾出现 74px 横向溢出，AI 标签跑到页面外侧。​</p>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-4d828220f9bf1847.png" aria-label="查看原图：详情页响应式修复后，AI 标签和正文重新进入可见区域"><img src="/assets/original/enterprise-agent-build-4d828220f9bf1847.png" alt="详情页响应式修复后，AI 标签和正文重新进入可见区域" width="1177" height="1009" loading="lazy"></a><figcaption>附件不支持打印详情页响应式修复后，AI 标签和正文重新进入可见区域​</figcaption></figure>
+<p>如果直接隐藏溢出，内容会消失；如果盲目缩小字体，又会破坏可读性。​</p>
+<p>最终修复的是列宽约束、长文本换行和组件最小宽度。窄屏宽表仍允许在表格区域横向滚动，但整个 document 不再横向溢出。​</p>
+<p>“局部滚动”和“整个页面被撑开”是两种完全不同的体验，需要分别验收。​</p>
+<h3>列表进入详情再返回，为什么会有跳动感​</h3>
+<p>最明显的问题出现在工单列表点击某张工单，再从详情返回：页面像重新加载了一次，表格短暂消失，位置也发生变化。​</p>
+<p>原因不是动画不好看，而是导航触发了整页加载，并且返回后列表状态没有立即恢复。​</p>
+<p>修复后改为应用内导航，保留列表数据和筛选上下文；详情页返回时不再先显示空表。​</p>
+<p>这个案例说明，用户说的“跳动感”往往包含数据加载、路由方式、占位高度和滚动位置多个问题。AI 可以分析技术原因，但用户感受到的连续性才是最终标准。​</p>
+<h3>最后要走一条完整工单，而不是七个孤立页面​</h3>
+<p>D09 使用 TK-1007 完成了一次受限真实模型调用：登录、查看工单、检索知识、DeepSeek 流式生成、来源和风险校验、人工改写、确认、状态变化，最后在管理端追溯整条链路。​</p>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-70f679a7ae970b68.png" aria-label="查看原图：TK-1007 的模型失败、成功重试、人工确认和审计追溯"><img src="/assets/original/enterprise-agent-build-70f679a7ae970b68.png" alt="TK-1007 的模型失败、成功重试、人工确认和审计追溯" width="1009" height="1009" loading="lazy"></a><figcaption>附件不支持打印TK-1007 的模型失败、成功重试、人工确认和审计追溯​</figcaption></figure>
+<p>七个页面分别正确，不代表跨页面闭环正确。只有同一个工单 ID 能贯穿所有阶段，才能证明这不是七个互不相关的演示页面。​</p>
+<h3> 产品角色怎样验收 AI 开发​</h3>
+<p>我最终使用的验收格式很简单：​</p>
+<pre><code>代码块​Plain Text页面/路径：在哪里发现？​角色与数据：谁在操作哪条记录？​复现步骤：怎样稳定出现？​实际结果：截图里发生了什么？​业务影响：为什么这会造成误解、失败或风险？​期望结果：用户应该看到和完成什么？​回归范围：修复后还要检查哪些关联页面？​</code></pre>
+<p>AI 修复后必须重新走原路径，并检查关联页面。没有新的截图或测试证据，不能把缺陷标记为完成。​</p>
+<p>可以直接交给 AI 的全链路验收要求：​</p>
+<pre><code>代码块​Plain Text请使用 production build，而不是开发服务器，按真实角色逐页验收全部页面，并用同一个业务对象完成跨页面主闭环。​​检查文字层级、按钮比例、页面溢出、窄屏适配、导航连续性、加载、空数据、失败、无权限、冲突和完成状态。​​每个问题保存：复现路径、失败截图、业务影响、责任层、修复内容、成功截图和关联回归结果。​​不得用隐藏溢出、缩小文字或删除错误提示掩盖问题。浏览器控制台错误和警告必须归零。​</code></pre>
+<p>D09 冻结后，产品第一版已经完成本地 production build 下的全链路验收。​</p>
+<p>但“本地能跑”与“企业生产可用”之间，还隔着持续在线、数据备份、故障恢复、预算、告警和责任人。​</p>
+<p>​</p>
+<h2 id="section-10">第十部分：从本地Demo到企业生产​</h2>
+<blockquote><p>​很多 AI 项目完成本地 Demo 后，下一步就是找一个免费云服务——把前端放上去，拿到一个公网地址，然后宣布产品已经上线。​​</p></blockquote>
+<aside>🔔 <p>但企业真正关心的问题是：Node API 能不能稳定支持 SSE？数据库迁移、备份和恢复由谁负责？Worker、任务队列和检索索引在哪里运行？模型密钥、预算、限流和安全降级怎样控制？真实用户、SSO、日志脱敏、告警、回滚和 SLA 又该怎样承担？​</p></aside>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-ed397902257e80be.png" aria-label="查看原图：从 L0 本地演示到 L4 私有化/混合云的五级部署选择"><img src="/assets/original/enterprise-agent-build-ed397902257e80be.png" alt="从 L0 本地演示到 L4 私有化/混合云的五级部署选择" width="1200" height="667" loading="lazy"></a><figcaption>附件不支持打印从 L0 本地演示到 L4 私有化/混合云的五级部署选择​</figcaption></figure>
+<h3>部署的不是一个网站，而是十个不同单元​</h3>
+<aside>⭕ <p>完整项目至少要分别决定：​</p>
+<p>Node API 是否常驻，能否稳定支持 SSE；PostgreSQL 如何连接、迁移、备份和恢复；​</p>
+<p>企业知识原文放数据库还是对象存储；pgvector 索引如何重建；​</p>
+<p>Worker 和任务队列由谁运行；模型密钥、预算、限流和降级放在哪里；​</p>
+<p>登录权限是预置账号还是企业 SSO；日志如何脱敏、保存和告警；​</p></aside>
+<p>只把前端页面放到一个免费托管地址，不等于整个 Agent 已经部署。​</p>
+<h3>L0：本地演示​</h3>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-836de349527aba5d.png" aria-label="查看原图：Docker 在本地运行 PostgreSQL 与项目依赖"><img src="/assets/original/enterprise-agent-build-836de349527aba5d.png" alt="Docker 在本地运行 PostgreSQL 与项目依赖" width="1199" height="674" loading="lazy"></a><figcaption>附件不支持打印Docker 在本地运行 PostgreSQL 与项目依赖​</figcaption></figure>
+<p>L0 适合开发验收、录课、面试和现场演示。应用、数据库和依赖在本机或 Docker 中，优点是完全可控、不需要云账号，也不会产生持续费用。​</p>
+<p>限制同样明确：电脑关机后不能访问，不适合外部真实用户，也没有线上 SLA。​</p>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-dfb5eaa15d2f3188.png" aria-label="查看原图：本地 production build 的登录页面"><img src="/assets/original/enterprise-agent-build-dfb5eaa15d2f3188.png" alt="本地 production build 的登录页面" width="978" height="1009" loading="lazy"></a><figcaption>附件不支持打印本地 production build 的登录页面​</figcaption></figure>
+<p>当前项目选择 L0，因为第一版目标是课程和完整项目证明，不连接真实客户，也没有持续在线承诺。​</p>
+<h3>L1：免费云 Demo​</h3>
+<p>L1 可以组合免费前端托管、可休眠的免费 Node API、免费 PostgreSQL 和按量模型 API，适合作品集、小流量体验和合成数据演示。​</p>
+<p>但必须接受：冷启动、休眠、构建或请求额度、数据库容量、数据暂停、没有 SLA，以及免费计划规则随时可能变化。​</p>
+<p>还要逐项验证商业使用条件。有的平台免费计划只适合个人或非商业用途。“免费能部署”不代表“免费能经营”。​</p>
+<p>如果选择 L1，页面应该明确告诉访问者这是演示环境，并设置只读访客、模型调用限流、每日预算、合成数据重置和紧急关闭开关。​</p>
+<h3>L2：托管商业版​</h3>
+<p>当系统开始服务真实客户，免费 Demo 就不够了。​</p>
+<p>L2 通常采用付费托管前端/API、托管 PostgreSQL、对象存储、独立 Worker、错误追踪和告警。至少需要测试与生产环境隔离、每日备份、连接池、预算告警和上一版本回滚。​</p>
+<p>这一层开始解决的不是“别人能不能打开”，而是“小团队能不能持续经营”。​</p>
+<h3> L3：企业公有云​</h3>
+<p>跨部门使用、真实敏感数据、明确 SLA、集中审计或网络隔离，会把项目推到 L3。​</p>
+<p>常见结构是企业身份/SSO、CDN 与 WAF、API 网关、私有网络中的容器、高可用数据库、托管队列、模型网关、集中日志和灾备。​</p>
+<p>可靠性提高的同时，安全面、配置和运维责任也会增加。不是多加几个云产品就自动变成企业架构，而是每个组件都要有责任人、指标、告警和恢复方案。​</p>
+<h3>L4：私有化或混合云​</h3>
+<p>当数据不能离开企业指定边界，或者必须接入内网核心系统、本地模型和专有身份体系时，才考虑 L4。​</p>
+<p>它可能包含企业内网、专有云、本地模型、混合网络和内部审计系统。成本最高，也最依赖企业 IT、安全和运维团队。​</p>
+<p>L4 不是技术能力的终点，而是一种业务约束选择。没有数据驻留和强合规要求时，提前私有化通常只会制造复杂度。​</p>
+<h3>免费方案真正要比较什么​</h3>
+<p>我最终没有给读者一个“永久免费部署组合”，而是整理了十二个问题：​</p>
+<ol><li>1.是否允许商业使用；​</li></ol>
+<ol><li>2.是否支持 Node 常驻服务和 SSE；​</li></ol>
+<ol><li>3.是否支持独立 Worker；​</li></ol>
+<ol><li>4.是否休眠、唤醒需要多久；​</li></ol>
+<ol><li>5.本地文件是否持久化；​</li></ol>
+<ol><li>6.PostgreSQL 是否有备份和恢复；​</li></ol>
+<ol><li>7.连接池是否匹配并发方式；​</li></ol>
+<ol><li>8.是否有私有网络和区域选择；​</li></ol>
+<ol><li>9.日志能否脱敏和导出；​</li></ol>
+<ol><li>10.是否支持预算与速率限制；​</li></ol>
+<ol><li>11.是否能快速回滚；​</li></ol>
+<ol><li>12.代码、数据和配置能否迁出。​</li></ol>
+<p>平台名字和免费额度会变化，这些判断问题更值得长期保存。​</p>
+<h3>企业上线是十二步，不是一次上传​</h3>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-376cfdf716e1adb3.png" aria-label="查看原图：从责任、数据边界到灰度发布和交接"><img src="/assets/original/enterprise-agent-build-376cfdf716e1adb3.png" alt="从责任、数据边界到灰度发布和交接" width="1200" height="667" loading="lazy"></a><figcaption>附件不支持打印从责任、数据边界到灰度发布和交接​</figcaption></figure>
+<p>完整上线需要：明确对象和责任人、拆部署单元、定义数据边界、建立多环境、配置密钥和最小权限、准备迁移与回滚、部署测试环境、验收七页面与业务闭环、验证失败路径、演练备份恢复、小范围发布、完成责任交接。​</p>
+<p>其中最容易被忽略的是恢复演练。控制台显示“备份成功”，不代表数据真的能恢复。只有把备份恢复到隔离环境，并重新验证登录、工单、RAG、人工确认和审计，备份才算有效。​</p>
+<h3>为什么第一版停在 L0​</h3>
+<figure><a class="original-image" href="/assets/original/enterprise-agent-build-952342f7b8cbdf1f.png" aria-label="查看原图：本地生产模式已经完成 AI 建议、人工确认和保存闭环"><img src="/assets/original/enterprise-agent-build-952342f7b8cbdf1f.png" alt="本地生产模式已经完成 AI 建议、人工确认和保存闭环" width="1177" height="1009" loading="lazy"></a><figcaption>附件不支持打印本地生产模式已经完成 AI 建议、人工确认和保存闭环​</figcaption></figure>
+<p>当前项目已经证明：产品、数据、权限、RAG、真实模型、人工确认、固定评测和审计可以形成完整闭环。​</p>
+<p>它尚未证明：云平台兼容性、线上备份恢复、告警和值班、SLA、企业 SSO、私有网络和真实客户数据治理。​</p>
+<p>因此最准确的发布等级是：已验证的 L0 本地 Demo，不是公网生产上线。​</p>
+<p>AI 时代一个很重要的能力，是拒绝夸大完成状态。没有证据的能力写“待验证”，没有承担的责任就不要用“企业生产”包装。​</p>
+<p>可以直接交给 AI 的部署任务：​</p>
+<pre><code>代码块​Plain Text先读取产品需求、系统边界、技术选型和当前项目结构，不要直接推荐最流行的平台。​​拆出前端、API、数据库、知识文件、检索索引、Worker、模型、身份权限、日志审计和网络域名十个部署单元。​​分别生成免费展示版、常规商业版和企业正式版，写清适用范围、限制、商业使用、SSE、Worker、数据边界、备份恢复、监控告警、预算、回滚和升级条件。​​免费额度和价格必须引用官方资料并标注核对日期，不得把免费服务当作生产 SLA。​​最后输出部署梯度、三套架构、方案对比、十二步上线清单、红线和待产品负责人选择的问题。本任务只做模拟方案，不创建账号、不上传数据、不购买域名、不执行公网部署。​</code></pre>
+<p>从一页产品说明、轻量 PRD、七页面原型，到技术选型、开发任务书，再到数据库、权限、RAG、真实模型、Human-in-the-loop、固定评测、审计和部署判断，这个企业 Agent 第一版到这里全部完成。​</p>
+<p>真正的产品能力，不是让 AI 一口气生成一个网站。​</p>
+<p>而是让 AI 执行，让证据留下，让人持续做正确的选择。​</p>
+<p>从一页产品说明到部署责任，这个企业 Agent 第一版的每一步都没有依赖“AI 一次生成成功”，而是依赖一次次选择、实验、验收和冻结。​</p>
+<p>你现在手里的 AI 项目，更接近 L0 本地 Demo、L1 免费云 Demo，还是已经进入真实生产环境？评论区留一个等级。下一篇《从一页产品说明到企业级 Agent，完整复盘》，我会把这条能够复用到其他行业的完整路径重新串起来。​</p>
+<p>AI 可以完成大量 vibe coding 工作，但部署、上线、稳定性、成本与真实用户问题，仍需要人承担决策和责任。​</p>

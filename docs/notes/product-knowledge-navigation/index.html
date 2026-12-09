@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>案例三：AI 产品经理知识库导航系统 · Longchao 技术笔记</title>
+  <meta name="description" content="通过产品设计、知识分类和代码示例搭建可浏览的知识导航。">
+  <meta property="og:title" content="案例三：AI 产品经理知识库导航系统 · Longchao 技术笔记">
+  <meta property="og:description" content="通过产品设计、知识分类和代码示例搭建可浏览的知识导航。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/product-knowledge-navigation/">
+  <link rel="canonical" href="https://jczai.com/notes/product-knowledge-navigation/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=7">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a href="/#notes">技术笔记</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <a class="back-link" href="/#notes">返回技术笔记</a>
+  <header class="note-header">
+    <span class="tag projects">项目案例</span>
+    <h1>案例三：AI 产品经理知识库导航系统</h1>
+    <p class="note-byline">Longchao</p>
+  </header>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">1.项目背景​</a></li><li><a href="#section-2">2.产品功能设计​</a></li><li><a href="#section-3">3.页面结构设计​</a></li><li><a href="#section-4">4.Vibe Coding 开发 Prompt​</a></li><li><a href="#section-5">5.核心数据结构​</a></li><li><a href="#section-6">6.验收标准​</a></li></ul></nav></aside>
+    <article class="prose" aria-label="案例三：AI 产品经理知识库导航系统">
+      <div class="original-content"><p><strong><code>入门进阶</code></strong>  <strong><code>知识管理</code></strong>  <strong><code>内容检索</code></strong><strong>  </strong><strong><code>重点：信息架构、内容管理和检索体验</code></strong>​</p>
+<h2 id="section-1">1.<strong>项目背景</strong>​</h2>
+<p>随着 AI 产品经理学习内容越来越多，知识资料可能分布在不同文件夹和文档中。例如：​</p>
+<ul><li>•大模型基础知识、Agent 架构与工作流、RAG 知识库。​</li></ul>
+<ul><li>•MCP 和 Skills、Vibe Coding 开发实践、FDE 企业项目交付案例。​</li></ul>
+<p>如果只是通过文件夹管理，容易出现分类不清晰、查找困难和重复整理的问题。​</p>
+<p>因此，可以开发一个轻量级知识库导航系统，把不同主题的文章、项目案例和学习资料集中在一个入口中。​</p>
+<blockquote><p>​这里需要明确：第一版不是完整的 RAG 知识库，而是一个支持分类、搜索和资源跳转的知识管理前端。后续再逐步接入 AI 检索能力。​​</p></blockquote>
+<h2 id="section-2">2.<strong>产品功能设计</strong>​</h2>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/product-knowledge-navigation-72230161b638b43a.png" aria-label="查看原图：Sheet"><img src="/assets/original/product-knowledge-navigation-72230161b638b43a.png" alt="Sheet" width="437" height="249" loading="lazy"></a></figure>
+<h2 id="section-3">3.<strong>页面结构设计</strong>​</h2>
+<a class="original-image" href="/assets/original/product-knowledge-navigation-5416e161a565f5dd.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/product-knowledge-navigation-5416e161a565f5dd.png" alt="飞书文档 - 图片" width="1280" height="853" loading="lazy"></a>
+<a class="original-image" href="/assets/original/product-knowledge-navigation-f35bb020c13ffda9.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/product-knowledge-navigation-f35bb020c13ffda9.png" alt="飞书文档 - 图片" width="1280" height="712" loading="lazy"></a>
+<p>建议采用三层结构：​</p>
+<ul><li>•第一层：首页概览，展示知识库的整体内容。​</li></ul>
+<ul><li>•第二层：知识分类，例如 Agent、RAG、模型基础、FDE 实战。​</li></ul>
+<ul><li>•第三层：具体文章、项目案例和参考资料。​</li></ul>
+<p>用户进入系统后，可以通过分类或搜索快速找到想看的内容。​</p>
+<h2 id="section-4">4.<strong>Vibe Coding 开发 Prompt</strong>​</h2>
+<p>本文暂未被其它文档引用</p>
+<pre><code>代码块​Markdown你是一名具备产品设计和前端开发能力的工程师。​​请帮我开发一个 AI 产品经理知识库导航系统。​​一、产品目标​建立统一的知识入口，​用于管理 AI 产品经理相关学习资料和项目文章。​​二、知识分类​1. 大模型基础​2. Agent 与多智能体​3. RAG 知识库​4. MCP 与 Skills​5. Vibe Coding​6. FDE 项目实战​​三、核心功能​1. 首页展示知识分类。​2. 支持新增知识条目。​3. 支持修改和删除条目。​4. 支持标题和关键词搜索。​5. 支持按照分类筛选。​6. 支持标签筛选。​7. 点击资源卡片可以查看详情。​</code></pre>
+<h2 id="section-5">5.<strong>核心数据结构</strong>​</h2>
+<pre><code>代码块​Pythonconst knowledgeItem = {​  id: "kb001",​  title: "Agent 工作流设计指南",​  category: "Agent",​  summary: "介绍 Agent 的核心运行机制...",​  tags: ["Agent", "Workflow", "AI产品"],​  url: "https://example.com/article",​  createdAt: "2026-11-23"​};​</code></pre>
+<p>知识库的数据组织需要注意两个问题：​</p>
+<p><strong>一是内容与索引分离。</strong>​</p>
+<p>知识库导航系统可以只保存标题、摘要、分类和文章地址，原始文章仍然保存在独立的文件或知识库中，避免重复维护两份正文。​</p>
+<p><strong>二是为后续 AI 检索预留空间。</strong>​</p>
+<p>未来可以增加向量检索、语义搜索和 AI 问答，让用户不仅可以搜索标题，还能直接提问：​</p>
+<p>「帮我找出知识库中所有关于 Agent Memory 的文章。」​</p>
+<p>这时再引入 Embedding、向量数据库和 RAG 检索流程。​</p>
+<h2 id="section-6">6.<strong>验收标准</strong>​</h2>
+<ul><li>•首页能够展示所有知识分类。​</li></ul>
+<ul><li>•能够新增、编辑和删除知识条目。​</li></ul>
+<ul><li>•能够按照分类筛选资源。​</li></ul>
+<ul><li>•搜索能够匹配标题和关键词。​</li></ul>
+<ul><li>•点击文章能够打开正确的资源地址。​</li></ul>
+<ul><li>•刷新页面后数据不会丢失。​</li></ul>
+<ul><li>•初始化至少包含 12 条测试数据。​</li></ul>
+<aside>✏️ <p><strong>项目价值：</strong> 这个案例可以帮助初学者理解知识管理系统的基本产品结构，也可以作为后续开发企业知识库、RAG 检索系统的前端基础。​</p></aside>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/enterprise-agent-build/">搭建一个企业级 Agent（已落地）</a></li><li><a href="/notes/ai-digital-workforce/">企业 AI 数字员工系统</a></li><li><a href="/notes/customer-support-agent/">企业智能客服 Agent</a></li><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/portfolio-site-demo/">AI 产品经理个人作品集网站 Demo</a></li></ul></section>
+    </article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+</body>
+</html>

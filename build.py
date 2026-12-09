@@ -31,9 +31,28 @@ CATEGORIES = {
     "delivery": "需求与交付",
     "people": "现场沟通",
     "engineering": "系统与架构",
+    "retrieval": "RAG 与知识库",
+    "projects": "项目案例",
 }
 
 NOTES = (
+    Note("enterprise-agent-build", "搭建一个企业级 Agent（已落地）", "沿着企业售后工单工作台，记录从需求、原型和技术选型到开发及交付的过程。", "projects"),
+    Note("enterprise-rag-guide", "企业级 RAG 深度指南", "从文档处理和检索讲到评估、优化与生产级知识系统。", "retrieval"),
+    Note("ai-digital-workforce", "企业 AI 数字员工系统", "Multi-Agent 办公自动化平台的场景设计、角色分工与关键实现。", "projects"),
+    Note("customer-support-agent", "企业智能客服 Agent", "基于 RAG 与 Function Calling 的客服系统，包括检索、工具调用和开发实践。", "projects"),
+    Note("rag-project-retrospective", "从 0 到 1 搭建企业级 RAG 知识库项目", "从场景筛选、数据清洗和 Demo 返工，到检索重做、评估、上线与交接。", "retrieval"),
+    Note("rag-eight-architectures", "RAG 实战：一文拆解 8 种 RAG 架构", "对照 Naive、Corrective、Agentic、Graph 等八种检索增强架构。", "retrieval"),
+    Note("vector-knowledge-base", "搭建向量知识库", "从 Embedding API、数据处理到向量数据库，附原文的完整代码示例。", "retrieval"),
+    Note("rag-product-design", "AI 产品经理实战：设计可扩展的企业级 RAG 系统", "把 RAG 的工程模块、选型约束和排查思路转成项目方案和交付清单。", "retrieval"),
+    Note("claude-code-harness", "拆解 Claude Code 的 harness 设计", "梳理指令记忆、上下文压缩、工具扩展、反馈验证和会话持久化。", "engineering"),
+    Note("codex-harness", "拆解 Codex 的 harness 设计", "从分层指令、上下文到 app-server、工具边界和验证流程。", "engineering"),
+    Note("deepseek-harness", "拆解 DeepSeek Harness 的设计", "拆解能力接缝、事件流水线与会话事件日志的职责。", "engineering"),
+    Note("llm-inference-optimization", "大模型推理优化：6 种核心技术", "汇总推理优化技术的选型比较，以及企业项目里的应用方式。", "engineering"),
+    Note("fde-workbench", "FDE 工作台搭建实战", "从开发环境、MCP 和 Skills 到测试评估与本地部署，搭建 AI 工程交付环境。", "engineering"),
+    Note("vibe-coding-project", "从零搭建可运行的 AI 项目", "用工单管理系统走通 Vibe Coding 的环境准备、项目规则、任务拆分与验证。", "engineering"),
+    Note("ai-requirements-review", "AI 产品需求评审助手", "从产品需求、界面设计到代码与验收的一次案例演练。", "projects"),
+    Note("product-knowledge-navigation", "AI 产品经理知识库导航系统", "通过产品设计、知识分类和代码示例搭建可浏览的知识导航。", "projects"),
+    Note("portfolio-site-demo", "AI 产品经理个人作品集网站 Demo", "用需求、页面视觉与完整 Demo 说明个人作品集网站的搭建和验收。", "projects"),
     Note("discovery", "需求调研与沟通澄清", "用访谈、现场观察和样本互证，把模糊的 AI 诉求变成可核对的问题。", "delivery"),
     Note("business-mapping", "业务梳理与需求分析", "画出实际流程和例外，从一组能判对错的样本界定 MVP。", "delivery"),
     Note("requirements-delivery", "需求表达与文档交付", "把用户故事写成可验收的承诺，处理异常、变更和交接。", "delivery"),
@@ -59,7 +78,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=6">
+  <link rel="stylesheet" href="/assets/site.css?v=7">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>

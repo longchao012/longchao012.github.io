@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>🗒️搭建向量知识库 · Longchao 技术笔记</title>
+  <meta name="description" content="从 Embedding API、数据处理到向量数据库，附原文的完整代码示例。">
+  <meta property="og:title" content="🗒️搭建向量知识库 · Longchao 技术笔记">
+  <meta property="og:description" content="从 Embedding API、数据处理到向量数据库，附原文的完整代码示例。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/vector-knowledge-base/">
+  <link rel="canonical" href="https://jczai.com/notes/vector-knowledge-base/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=7">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a href="/#notes">技术笔记</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <a class="back-link" href="/#notes">返回技术笔记</a>
+  <header class="note-header">
+    <span class="tag retrieval">RAG 与知识库</span>
+    <h1>🗒️搭建向量知识库</h1>
+    <p class="note-byline">Longchao</p>
+  </header>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">3.1 向量及向量知识库​</a></li><li><a href="#section-2">3.2 使用Embedding API​</a></li><li><a href="#section-3">3.3 数据处理​</a></li><li><a href="#section-4">3.4 搭建并使用向量数据库​</a></li></ul></nav></aside>
+    <article class="prose" aria-label="🗒️搭建向量知识库">
+      <div class="original-content"><h2 id="section-1">3.1 向量及向量知识库​</h2>
+<h3>3.1.1 词向量与向量​</h3>
+<a class="original-image" href="/assets/original/vector-knowledge-base-95fbbe8fea24c891.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/vector-knowledge-base-95fbbe8fea24c891.png" alt="飞书文档 - 图片" width="1280" height="303" loading="lazy"></a>
+<p>在机器学习和自然语言处理（NLP）中，词向量（word embedding）是一种以单词为单位将每个单词转化为实数向量的技术。这些实数向量可以被计算机更好地理解和处理。词向量背后的主要想理念是相似或相关的对象在向量空间中的距离应该很近。 ​</p>
+<a class="original-image" href="/assets/original/vector-knowledge-base-f6af44a566d6494a.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/vector-knowledge-base-f6af44a566d6494a.png" alt="飞书文档 - 图片" width="1280" height="342" loading="lazy"></a>
+<p>举个例子，我们可以使用词向量来表示文本数据。在词向量中，每个单词被转换为一个向量，这个向量捕获了这个单词的语义信息。例如，"king" 和 "queen" 这两个单词在向量空间中的位置将会非常接近，因为它们的含义相似。而 "apple" 和 "orange" 也会很接近，因为它们都是水果。而 "king" 和 "apple" 这两个单词在向量空间中的距离就会比较远，因为它们的含义不同。​</p>
+<p>词向量实际上是将单词转化为固定的静态的向量，虽然可以在一定程度上捕捉并表达文本中的语义信息，但忽略了单词在不同语境中的意思会受到影响这一现实。因此在RAG应用中使用的向量技术一般为通用文本向量(Universal text embedding)，该技术可以对一定范围内任意长度的文本进行向量化，与词向量不同的是向量化的单位不再是单词而是输入的文本，输出的向量会捕捉更多的语义信息。​</p>
+<p>在RAG（Retrieval Augmented Generation，检索增强生成）方面向量的优势主要有两点：​</p>
+<ul><li>•向量比文字更适合检索。当我们在数据库检索时，如果数据库存储的是文字，主要通过检索关键词（词法搜索）等方法找到相对匹配的数据，匹配的程度取决于数据库中的文档中是否含有查询句中的关键词；而向量中包含了原文本的语义信息，可以通过计算问题与数据库中数据的点积、余弦距离、欧几里得距离等指标，直接获取问题与数据在语义层面上的相似度；​</li></ul>
+<ul><li>•向量比其它媒介的综合信息能力更强，当传统数据库存储文字、声音、图像、视频等多种媒介时，很难去将上述多种媒介构建起关联与跨模态的查询方法；但是向量却可以通过多种向量模型将多种数据映射成统一的向量形式。​</li></ul>
+<p>在搭建 RAG 系统时，我们往往可以通过使用向量模型来构建向量，我们可以选择：​</p>
+<ul><li>•使用各个公司的 Embedding API；​</li></ul>
+<p>本文暂未被其它文档引用</p>
+<ul><li>•在本地使用向量模型将数据构建为向量。​</li></ul>
+<h3>3.1.2 向量数据库​</h3>
+<p>向量数据库是用于高效计算和管理大量向量数据的解决方案。向量数据库是一种专门用于存储和检索向量数据（embedding）的数据库系统。它与传统的基于关系模型的数据库不同，它主要关注的是向量数据的特性和相似性。​</p>
+<p>在向量数据库中，数据被表示为向量形式，每个向量代表一个数据项。这些向量可以是数字、文本、图像或其他类型的数据。向量数据库使用高效的索引和查询算法来加速向量数据的存储和检索过程。​</p>
+<p>向量数据库中的数据以向量作为基本单位，对向量进行存储、处理及检索。向量数据库通过计算与目标向量的余弦距离、点积等获取与目标向量的相似度。当处理大量甚至海量的向量数据时，向量数据库索引和查询算法的效率明显高于传统数据库。​</p>
+<ul><li>•<a href="https://www.trychroma.com/" rel="noopener noreferrer">Chroma</a>：是一个轻量级向量数据库，拥有丰富的功能和简单的 API，具有简单、易用、轻量的优点，但功能相对简单且不支持GPU加速，适合初学者使用。​</li></ul>
+<ul><li>•<a href="https://weaviate.io/" rel="noopener noreferrer">Weaviate</a>：是一个开源向量数据库。除了支持相似度搜索和最大边际相关性（MMR，Maximal Marginal Relevance）搜索外还可以支持结合多种搜索算法（基于词法搜索、向量搜索）的混合搜索，从而提高搜索结果的相关性和准确性。​</li></ul>
+<ul><li>•<a href="https://qdrant.tech/" rel="noopener noreferrer">Qdrant</a>：Qdrant使用 Rust 语言开发，有极高的检索效率和RPS（Requests Per Second），支持本地运行、部署在本地服务器及Qdrant云三种部署模式。且可以通过为页面内容和元数据制定不同的键来复用数据。​</li></ul>
+<h2 id="section-2">3.2 使用Embedding API​</h2>
+<p>注：为了方便embedding api调用，应将密钥填入llm_universe下的.env文件，代码将自动读取并加载环境变量。​</p>
+<h3>3.2.1 使用OpenAI API​</h3>
+<p>GPT有封装好的接口，我们简单封装即可。目前GPT embedding mode有三种，性能如下所示：​</p>
+<div class="feishu-table-wrap"><table><colgroup><col style="width: 25.000%"><col style="width: 25.000%"><col style="width: 25.000%"><col style="width: 25.000%"></colgroup><tbody><tr><th><p>​模型​​</p></th><th><p>​每美元页数​​</p></th><th><p>​<a href="https://github.com/embeddings-benchmark/mteb" rel="noopener noreferrer">MTEB</a>得分​​</p></th><th><p>​<a href="https://github.com/project-miracl/miracl" rel="noopener noreferrer">MIRACL</a>得分​​</p></th></tr><tr><td><p>​text-embedding-3-large​​</p></td><td><p>​9,615​​</p></td><td><p>​64.6​​</p></td><td><p>​54.9​​</p></td></tr><tr><td><p>​text-embedding-3-small​​</p></td><td><p>​62,500​​</p></td><td><p>​62.3​​</p></td><td><p>​44.0​​</p></td></tr><tr><td><p>​text-embedding-ada-002​​</p></td><td><p>​12,500​​</p></td><td><p>​61.0​​</p></td><td><p>​31.4​​</p></td></tr></tbody></table></div>
+<ul><li>•MTEB得分为embedding model分类、聚类、配对等八个任务的平均得分。​</li></ul>
+<ul><li>•MIRACL得分为embedding model在检索任务上的平均得分。​</li></ul>
+<p>从以上三个embedding model我们可以看出text-embedding-3-large有最好的性能和最贵的价格，当我们搭建的应用需要更好的表现且成本充足的情况下可以使用；text-embedding-3-small有着较好的性能跟价格，当我们预算有限时可以选择该模型；而text-embedding-ada-002是OpenAI上一代的模型，无论在性能还是价格都不如及前两者，因此不推荐使用。​</p>
+<pre><code>代码块​Plain Textimport os​from openai import OpenAI​</code></pre>
+<p>API返回的数据为json格式，除object向量类型外还有存放数据的data、embedding model 型号model以及本次 token 使用情况usage等数据，具体如下所示：​</p>
+<pre><code>代码块​Plain Text{​  "object": "list",​  "data": [​    {​      "object": "embedding",​      "index": 0,​      "embedding": [​        -0.006929283495992422,​        ... (省略)​        -4.547132266452536e-05,​      ],​    }​  ],​  "model": "text-embedding-3-small",​  "usage": {​    "prompt_tokens": 5,​    "total_tokens": 5​</code></pre>
+<p>我们可以调用response的object来获取embedding的类型。​</p>
+<pre><code>代码块​Plain Textprint(f'返回的embedding类型为：{response.object}')​</code></pre>
+<pre><code>代码块​Plain Text返回的embedding类型为：list​</code></pre>
+<p>embedding存放在data中，我们可以查看embedding的长度及生成的embedding。​</p>
+<pre><code>代码块​Plain Textprint(f'embedding长度为：{len(response.data[0].embedding)}')​print(f'embedding（前10）为：{response.data[0].embedding[:10]}')​</code></pre>
+<pre><code>代码块​Plain Textembedding长度为：1536​embedding（前10）为：[0.038827355951070786, 0.013531949371099472, -0.0025024667847901583, -0.016542360186576843, 0.02412303350865841, -0.017386866733431816, 0.042086150497198105, 0.011515072546899319, -0.0282362699508667, -0.006800748407840729]​</code></pre>
+<p>我们也可以查看此次embedding的模型及token使用情况。​</p>
+<pre><code>代码块​Plain Textprint(f'本次embedding model为：{response.model}')​print(f'本次token使用情况为：{response.usage}')​</code></pre>
+<pre><code>代码块​Plain Text本次embedding model为：text-embedding-3-small​本次token使用情况为：Usage(prompt_tokens=12, total_tokens=12)​</code></pre>
+<h3>3.2.2 使用文心千帆API​</h3>
+<p>Embedding-V1是基于百度文心大模型技术的文本表示模型，Access token为调用接口的凭证，使用Embedding-V1时应先凭API Key、Secret Key获取Access token，再通过Access token调用接口来embedding text。同时千帆大模型平台还支持bge-large-zh等embedding model。​</p>
+<pre><code>代码块​Plain Textimport requests​import json​​</code></pre>
+<p>Embedding-V1每次embedding除了有单独的id外，还有时间戳记录embedding的时间。​</p>
+<pre><code>代码块​Plain Textprint('本次embedding id为：{}'.format(response['id']))​print('本次embedding产生时间戳为：{}'.format(response['created']))​</code></pre>
+<pre><code>代码块​Plain Text本次embedding id为：as-h7u5sde3ga​本次embedding产生时间戳为：1741091715​</code></pre>
+<p>同样的我们也可以从response中获取embedding的类型和embedding。​</p>
+<pre><code>代码块​Plain Textprint('返回的embedding类型为:{}'.format(response['object']))​print('embedding长度为：{}'.format(len(response['data'][0]['embedding'])))​print('embedding（前10）为：{}'.format(response['data'][0]['embedding'][:10]))​</code></pre>
+<pre><code>代码块​Plain Text返回的embedding类型为:embedding_list​embedding长度为：384​embedding（前10）为：[0.060567744076251984, 0.020958080887794495, 0.053234219551086426, 0.02243831567466259, -0.024505289271473885, -0.09820500761270523, 0.04375714063644409, -0.009092536754906178, -0.020122773945331573, 0.015808865427970886]​</code></pre>
+<h3>3.2.3 使用讯飞星火API​</h3>
+<p>使用讯飞 embedding 时需要注意spark_embedding_domain参数，该参数在向量化问题时为 "query" 在向量化知识库时为 "para"。​</p>
+<pre><code>代码块​Plain Textfrom sparkai.embedding.spark_embedding import Embeddingmodel​import os​xunfei_embedding = Embeddingmodel(​    spark_embedding_app_id=os.environ["IFLYTEK_SPARK_APP_ID"],​    spark_embedding_api_key=os.environ["IFLYTEK_SPARK_API_KEY"],​    spark_embedding_api_secret=os.environ["IFLYTEK_SPARK_API_SECRET"],​    spark_embedding_domain="para"​    )​​text = {"content":'要生成 embedding 的输入文本。',"role":"user"}​</code></pre>
+<pre><code>代码块​Plain Textprint(f'生成的embedding长度为：{len(response)}')​print(f'embedding（前10）为: {response[:10]}')​</code></pre>
+<pre><code>代码块​Plain Text生成的embedding长度为：2560​embedding（前10）为: [-0.448486328125, 0.84130859375, 0.67919921875, 0.214599609375, 0.374267578125, 0.384033203125, -0.488525390625, -0.6103515625, 0.1571044921875, 0.81494140625]​</code></pre>
+<h3>3.2.4 使用智谱API​</h3>
+<p>智谱有封装好的SDK，我们调用即可。​</p>
+<pre><code>代码块​Plain Textfrom zhipuai import ZhipuAI​def zhipu_embedding(text: str):​​    api_key = os.environ['ZHIPUAI_API_KEY']​    client = ZhipuAI(api_key=api_key)​    response = client.embeddings.create(​        model="embedding-3",​</code></pre>
+<p>response为zhipuai.types.embeddings.EmbeddingsResponded类型，我们可以调用object、data、model、usage来查看response的embedding类型、embedding、embedding model及使用情况。​</p>
+<pre><code>代码块​Plain Textprint(f'response类型为：{type(response)}')​print(f'embedding类型为：{response.object}')​print(f'生成embedding的model为：{response.model}')​print(f'生成的embedding长度为：{len(response.data[0].embedding)}')​print(f'embedding（前10）为: {response.data[0].embedding[:10]}')​</code></pre>
+<pre><code>代码块​Plain Textresponse类型为：&lt;class 'zhipuai.types.embeddings.EmbeddingsResponded'&gt;​embedding类型为：list​生成embedding的model为：embedding-3​生成的embedding长度为：2048​embedding（前10）为: [-0.0042974288, 0.040918995, -0.0036798029, 0.034753118, -0.047749206, -0.015196704, -0.023666998, -0.002935019, 0.0015090306, -0.011958062]​</code></pre>
+<h2 id="section-3">3.3 数据处理​</h2>
+<p>为构建我们的本地知识库，我们需要对以多种类型存储的本地文档进行处理，读取本地文档并通过前文描述的 Embedding 方法将本地文档的内容转化为词向量来构建向量数据库。在本节中，我们以一些实际示例入手，来讲解如何对本地文档进行处理。​</p>
+<h3>3.3.1 源文档选取​</h3>
+<p>我们选用 Datawhale 一些经典开源课程作为示例，具体包括：​</p>
+<ul><li>•<a href="https://github.com/datawhalechina/pumpkin-book/releases" rel="noopener noreferrer">《机器学习公式详解》PDF版本</a>​</li></ul>
+<ul><li>•<a href="https://github.com/datawhalechina/llm-cookbook" rel="noopener noreferrer">《面向开发者的LLM入门教程、第一部分Prompt Engineering》md版本</a>​</li></ul>
+<p>我们将知识库源数据放置在../../data_base/knowledge_db 目录下。​</p>
+<h3>3.3.2 数据读取​</h3>
+<p>对于PDF 文档，我们可以使用 LangChain 的 PyMuPDFLoader 来读取知识库的 PDF 文件。PyMuPDFLoader 是 PDF 解析器中速度最快的一种，结果会包含 PDF 及其页面的详细元数据，并且每页返回一个文档。​</p>
+<pre><code>代码块​Plain Textfrom langchain_community.document_loaders import PyMuPDFLoader​​# 创建一个 PyMuPDFLoader Class 实例，输入为待加载的 pdf 文档路径​</code></pre>
+<p>文档加载后储存在 pages 变量中:​</p>
+<ul><li>•page 的变量类型为 List​</li></ul>
+<ul><li>•打印 pages 的长度可以看到 pdf 一共包含多少页​</li></ul>
+<pre><code>代码块​Plain Textprint(f"载入后的变量类型为：{type(pdf_pages)}，",  f"该 PDF 一共包含 {len(pdf_pages)} 页")​</code></pre>
+<pre><code>代码块​Plain Text载入后的变量类型为：&lt;class 'list'&gt;， 该 PDF 一共包含 196 页​</code></pre>
+<p>page 中的每一元素为一个文档，变量类型为 langchain_core.documents.base.Document, 文档变量类型包含两个属性​</p>
+<ul><li>•page_content 包含该文档的内容。​</li></ul>
+<ul><li>•meta_data 为文档相关的描述性数据。​</li></ul>
+<pre><code>代码块​Plain Textpdf_page = pdf_pages[1]​print(f"每一个元素的类型：{type(pdf_page)}.", ​    f"该文档的描述性数据：{pdf_page.metadata}", ​    f"查看该文档的内容:\n{pdf_page.page_content}", ​    sep="\n------\n")​</code></pre>
+<pre><code>代码块​Plain Text每一个元素的类型：&lt;class 'langchain_core.documents.base.Document'&gt;.​------​该文档的描述性数据：{'source': '../../data_base/knowledge_db/pumkin_book/pumpkin_book.pdf', 'file_path': '../../data_base/knowledge_db/pumkin_book/pumpkin_book.pdf', 'page': 1, 'total_pages': 196, 'format': 'PDF 1.5', 'title': '', 'author': '', 'subject': '', 'keywords': '', 'creator': 'LaTeX with hyperref', 'producer': 'xdvipdfmx (20200315)', 'creationDate': "D:20230303170709-00'00'", 'modDate': '', 'trapped': ''}​------​查看该文档的内容:​前言​“周志华老师的《机器学习》（西瓜书）是机器学习领域的经典入门教材之一，周老师为了使尽可能多的读​者通过西瓜书对机器学习有所了解, 所以在书中对部分公式的推导细节没有详述，但是这对那些想深究公式推​导细节的读者来说可能“不太友好”，本书旨在对西瓜书里比较难理解的公式加以解析，以及对部分公式补充​具体的推导细节。”​读到这里，大家可能会疑问为啥前面这段话加了引号，因为这只是我们最初的遐想，后来我们了解到，周​老师之所以省去这些推导细节的真实原因是，他本尊认为“理工科数学基础扎实点的大二下学生应该对西瓜书​中的推导细节无困难吧，要点在书里都有了，略去的细节应能脑补或做练习”。所以...... 本南瓜书只能算是我​等数学渣渣在自学的时候记下来的笔记，希望能够帮助大家都成为一名合格的“理工科数学基础扎实点的大二​下学生”。​使用说明​</code></pre>
+<p>对于 markdown 文档我们可以以几乎完全一致的方式读入。​</p>
+<pre><code>代码块​Plain Textfrom langchain_community.document_loaders.markdown import UnstructuredMarkdownLoader​​loader = UnstructuredMarkdownLoader("../../data_base/knowledge_db/prompt_engineering/1. 简介 Introduction.md")​md_pages = loader.load()​</code></pre>
+<p>读取的对象和 PDF 文档读取出来是完全一致的：​</p>
+<pre><code>代码块​Plain Textprint(f"载入后的变量类型为：{type(md_pages)}，",  f"该 Markdown 一共包含 {len(md_pages)} 页")​</code></pre>
+<pre><code>代码块​Plain Text载入后的变量类型为：&lt;class 'list'&gt;， 该 Markdown 一共包含 1 页​</code></pre>
+<pre><code>代码块​Plain Textmd_page = md_pages[0]​print(f"每一个元素的类型：{type(md_page)}.", ​    f"该文档的描述性数据：{md_page.metadata}", ​    f"查看该文档的内容:\n{md_page.page_content[0:][:200]}", ​</code></pre>
+<pre><code>代码块​Plain Text每一个元素的类型：&lt;class 'langchain_core.documents.base.Document'&gt;.​------​该文档的描述性数据：{'source': '../../data_base/knowledge_db/prompt_engineering/1. 简介 Introduction.md'}​------​查看该文档的内容:​第一章 简介​​欢迎来到面向开发者的提示工程部分，本部分内容基于吴恩达老师的《Prompt Engineering for Developer》课程进行编写。《Prompt Engineering for Developer》课程是由吴恩达老师与 OpenAI 技术团队成员 Isa Fulford 老师合作授课，Isa 老师曾开发过受欢迎的 ChatGPT 检索插件，并且在教授 LLM （Larg​</code></pre>
+<h3>3.3.3 数据清洗​</h3>
+<p>我们期望知识库的数据尽量是有序的、优质的、精简的，因此我们要删除低质量的、甚至影响理解的文本数据。​</p>
+<p>可以看到上文中读取的pdf文件不仅将一句话按照原文的分行添加了换行符\n，也在原本两个符号中间插入了\n，我们可以使用正则表达式匹配并删除掉\n。​</p>
+<pre><code>代码块​Plain Textimport re​pattern = re.compile(r'[^\u4e00-\u9fff](\n)[^\u4e00-\u9fff]', re.DOTALL)​pdf_page.page_content = re.sub(pattern, lambda match: match.group(0).replace('\n', ''), pdf_page.page_content)​</code></pre>
+<pre><code>代码块​Plain Text前言​“周志华老师的《机器学习》（西瓜书）是机器学习领域的经典入门教材之一，周老师为了使尽可能多的读​者通过西瓜书对机器学习有所了解, 所以在书中对部分公式的推导细节没有详述，但是这对那些想深究公式推​导细节的读者来说可能“不太友好”，本书旨在对西瓜书里比较难理解的公式加以解析，以及对部分公式补充​具体的推导细节。”​读到这里，大家可能会疑问为啥前面这段话加了引号，因为这只是我们最初的遐想，后来我们了解到，周​老师之所以省去这些推导细节的真实原因是，他本尊认为“理工科数学基础扎实点的大二下学生应该对西瓜书​中的推导细节无困难吧，要点在书里都有了，略去的细节应能脑补或做练习”。所以...... 本南瓜书只能算是我​等数学渣渣在自学的时候记下来的笔记，希望能够帮助大家都成为一名合格的“理工科数学基础扎实点的大二​下学生”。​使用说明​• 南瓜书的所有内容都是以西瓜书的内容为前置知识进行表述的，所以南瓜书的最佳使用方法是以西瓜书​为主线，遇到自己推导不出来或者看不懂的公式时再来查阅南瓜书；• 对于初学机器学习的小白，西瓜书第1 章和第2 章的公式强烈不建议深究，简单过一下即可，等你学得​有点飘的时候再回来啃都来得及；• 每个公式的解析和推导我们都力(zhi) 争(neng) 以本科数学基础的视角进行讲解，所以超纲的数学知识​我们通常都会以附录和参考文献的形式给出，感兴趣的同学可以继续沿着我们给的资料进行深入学习；• 若南瓜书里没有你想要查阅的公式，或者你发现南瓜书哪个地方有错误，请毫不犹豫地去我们GitHub 的​Issues（地址：https://github.com/datawhalechina/pumpkin-book/issues）进行反馈，在对应版块​提交你希望补充的公式编号或者勘误信息，我们通常会在24 小时以内给您回复，超过24 小时未回复的​话可以微信联系我们（微信号：at-Sm1les）；​配套视频教程：https://www.bilibili.com/video/BV1Mh411e7VU​在线阅读地址：https://datawhalechina.github.io/pumpkin-book（仅供第1 版）​最新版PDF 获取地址：https://github.com/datawhalechina/pumpkin-book/releases​</code></pre>
+<p>进一步分析数据，我们发现数据中还有不少的•和空格，我们使用replace方法去掉即可。​</p>
+<pre><code>代码块​Plain Textpdf_page.page_content = pdf_page.page_content.replace('•', '')​pdf_page.page_content = pdf_page.page_content.replace(' ', '')​print(pdf_page.page_content)​</code></pre>
+<pre><code>代码块​Plain Text前言​“周志华老师的《机器学习》（西瓜书）是机器学习领域的经典入门教材之一，周老师为了使尽可能多的读​者通过西瓜书对机器学习有所了解,所以在书中对部分公式的推导细节没有详述，但是这对那些想深究公式推​导细节的读者来说可能“不太友好”，本书旨在对西瓜书里比较难理解的公式加以解析，以及对部分公式补充​具体的推导细节。”​</code></pre>
+<p>上文中读取的md文件每一段中间隔了一个换行符，我们同样可以使用replace方法去除。​</p>
+<pre><code>代码块​Plain Textmd_page.page_content = md_page.page_content.replace('\n\n', '\n')​print(md_page.page_content)​</code></pre>
+<pre><code>代码块​Plain Text第一章 简介​欢迎来到面向开发者的提示工程部分，本部分内容基于吴恩达老师的《Prompt Engineering for Developer》课程进行编写。《Prompt Engineering for Developer》课程是由吴恩达老师与 OpenAI 技术团队成员 Isa Fulford 老师合作授课，Isa 老师曾开发过受欢迎的 ChatGPT 检索插件，并且在教授 LLM （Large Language Model， 大语言模型）技术在产品中的应用方面做出了很大贡献。她还参与编写了教授人们使用 Prompt 的 OpenAI cookbook。我们希望通过本模块的学习，与大家分享使用提示词开发 LLM 应用的最佳实践和技巧。​网络上有许多关于提示词（Prompt， 本教程中将保留该术语）设计的材料，例如《30 prompts everyone has to know》之类的文章，这些文章主要集中在 ChatGPT 的 Web 界面上，许多人在使用它执行特定的、通常是一次性的任务。但我们认为，对于开发人员，大语言模型（LLM） 的更强大功能是能通过 API 接口调用，从而快速构建软件应用程序。实际上，我们了解到 DeepLearning.AI 的姊妹公司 AI Fund 的团队一直在与许多初创公司合作，将这些技术应用于诸多应用程序上。很兴奋能看到 LLM API 能够让开发人员非常快速地构建应用程序。​在本模块，我们将与读者分享提升大语言模型应用效果的各种技巧和最佳实践。书中内容涵盖广泛，包括软件开发提示词设计、文本总结、推理、转换、扩展以及构建聊天机器人等语言模型典型应用场景。我们衷心希望该课程能激发读者的想象力，开发出更出色的语言模型应用。​随着 LLM 的发展，其大致可以分为两种类型，后续称为基础 LLM 和指令微调（Instruction Tuned）LLM。基础LLM是基于文本训练数据，训练出预测下一个单词能力的模型。其通常通过在互联网和其他来源的大量数据上训练，来确定紧接着出现的最可能的词。例如，如果你以“从前，有一只独角兽”作为 Prompt ，基础 LLM 可能会继续预测“她与独角兽朋友共同生活在一片神奇森林中”。但是，如果你以“法国的首都是什么”为 Prompt ，则基础 LLM 可能会根据互联网上的文章，将回答预测为“法国最大的城市是什么？法国的人口是多少？”，因为互联网上的文章很可能是有关法国国家的问答题目列表。​与基础语言模型不同，指令微调 LLM 通过专门的训练，可以更好地理解并遵循指令。举个例子，当询问“法国的首都是什么？”时，这类模型很可能直接回答“法国的首都是巴黎”。指令微调 LLM 的训练通常基于预训练语言模型，先在大规模文本数据上进行预训练，掌握语言的基本规律。在此基础上进行进一步的训练与微调（finetune），输入是指令，输出是对这些指令的正确回复。有时还会采用RLHF（reinforcement learning from human feedback，人类反馈强化学习）技术，根据人类对模型输出的反馈进一步增强模型遵循指令的能力。通过这种受控的训练过程。指令微调 LLM 可以生成对指令高度敏感、更安全可靠的输出，较少无关和损害性内容。因此。许多实际应用已经转向使用这类大语言模型。​因此，本课程将重点介绍针对指令微调 LLM 的最佳实践，我们也建议您将其用于大多数使用场景。当您使用指令微调 LLM 时，您可以类比为向另一个人提供指令（假设他很聪明但不知道您任务的具体细节）。因此，当 LLM 无法正常工作时，有时是因为指令不够清晰。例如，如果您想问“请为我写一些关于阿兰·图灵( Alan Turing )的东西”，在此基础上清楚表明您希望文本专注于他的科学工作、个人生活、历史角色或其他方面可能会更有帮助。另外您还可以指定回答的语调， 来更加满足您的需求，可选项包括专业记者写作，或者向朋友写的随笔等。​如果你将 LLM 视为一名新毕业的大学生，要求他完成这个任务，你甚至可以提前指定他们应该阅读哪些文本片段来写关于阿兰·图灵的文本，这样能够帮助这位新毕业的大学生更好地完成这项任务。本书的下一章将详细阐释提示词设计的两个关键原则：清晰明确和给予充足思考时间。​</code></pre>
+<h3>3.3.4 文档分割​</h3>
+<p>由于单个文档的长度往往会超过模型支持的上下文，导致检索得到的知识太长超出模型的处理能力，因此，在构建向量知识库的过程中，我们往往需要对文档进行分割，将单个文档按长度或者按固定的规则分割成若干个 chunk，然后将每个 chunk 转化为词向量，存储到向量数据库中。​</p>
+<p>在检索时，我们会以 chunk 作为检索的元单位，也就是每一次检索到 k 个 chunk 作为模型可以参考来回答用户问题的知识，这个 k 是我们可以自由设定的。​</p>
+<p>Langchain 中文本分割器都根据 chunk_size (块大小)和 chunk_overlap (块与块之间的重叠大小)进行分割。​</p>
+<a class="original-image" href="/assets/original/vector-knowledge-base-0989bc7ee235f6af.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/vector-knowledge-base-0989bc7ee235f6af.png" alt="飞书文档 - 图片" width="1280" height="1194" loading="lazy"></a>
+<ul><li>•chunk_size 指每个块包含的字符或 Token （如单词、句子等）的数量​</li></ul>
+<ul><li>•chunk_overlap 指两个块之间共享的字符数量，用于保持上下文的连贯性，避免分割丢失上下文信息​</li></ul>
+<p>Langchain 提供多种文档分割方式，区别在怎么确定块与块之间的边界、块由哪些字符/token组成、以及如何测量块大小​</p>
+<ul><li>•RecursiveCharacterTextSplitter(): 按字符串分割文本，递归地尝试按不同的分隔符进行分割文本。​</li></ul>
+<ul><li>•CharacterTextSplitter(): 按字符来分割文本。​</li></ul>
+<ul><li>•MarkdownHeaderTextSplitter(): 基于指定的标题来分割markdown 文件。​</li></ul>
+<ul><li>•TokenTextSplitter(): 按token来分割文本。​</li></ul>
+<ul><li>•SentenceTransformersTokenTextSplitter(): 按token来分割文本​</li></ul>
+<ul><li>•Language(): 用于 CPP、Python、Ruby、Markdown 等。​</li></ul>
+<ul><li>•NLTKTextSplitter(): 使用 NLTK（自然语言工具包）按句子分割文本。​</li></ul>
+<ul><li>•SpacyTextSplitter(): 使用 Spacy按句子的切割文本。​</li></ul>
+<pre><code>代码块​Plain Text</code></pre>
+<pre><code>代码块​Plain Text# 知识库中单段文本长度​CHUNK_SIZE = 500​​# 知识库中相邻文本重合长度​</code></pre>
+<pre><code>代码块​Plain Text</code></pre>
+<pre><code>代码块​Plain Text</code></pre>
+<pre><code>代码块​Plain Text</code></pre>
+<pre><code>代码块​Plain Text</code></pre>
+<pre><code>代码块​Plain Textprint(f"切分后的字符数（可以用来大致评估 token 数）：{sum([len(doc.page_content) for doc in split_docs])}")​</code></pre>
+<pre><code>代码块​Plain Text切分后的字符数（可以用来大致评估 token 数）：305816​</code></pre>
+<p>注：如何对文档进行分割，其实是数据处理中最核心的一步，其往往决定了检索系统的下限。但是，如何选择分割方式，往往具有很强的业务相关性——针对不同的业务、不同的源数据，往往需要设定个性化的文档分割方式。因此，在本章，我们仅简单根据 chunk_size 对文档进行分割。对于有兴趣进一步探索的读者，欢迎阅读我们第三部分的项目示例来参考已有的项目是如何进行文档分割的。​</p>
+<h2 id="section-4">3.4 搭建并使用向量数据库​</h2>
+<h3>3.4.1 前序配置​</h3>
+<p>本节重点为搭建并使用向量数据库，因此读取数据后我们省去数据处理的环节直入主题，数据清洗等步骤可以参考第三节​</p>
+<pre><code>代码块​Plain Textimport os​from dotenv import load_dotenv, find_dotenv​​# 读取本地/项目的环境变量。​# find_dotenv()寻找并定位.env文件的路径​# load_dotenv()读取该.env文件，并将其中的环境变量加载到当前的运行环境中  ​# 如果你设置的是全局的环境变量，这行代码则没有任何作用。​_ = load_dotenv(find_dotenv())​​# 如果你需要通过代理端口访问，你需要如下配置​# os.environ['HTTPS_PROXY'] = 'http://127.0.0.1:7890'​# os.environ["HTTP_PROXY"] = 'http://127.0.0.1:7890'​​# 获取folder_path下所有文件路径，储存在file_paths里​file_paths = []​folder_path = '../../data_base/knowledge_db'​for root, dirs, files in os.walk(folder_path):​    for file in files:​        file_path = os.path.join(root, file)​        file_paths.append(file_path)​print(file_paths[:3])​</code></pre>
+<pre><code>代码块​Plain Text</code></pre>
+<pre><code>代码块​Plain Textfrom langchain_community.document_loaders import PyMuPDFLoader​from langchain_community.document_loaders import UnstructuredMarkdownLoader​​# 遍历文件路径并把实例化的loader存放在loaders里​loaders = []​​for file_path in file_paths:​    file_type = file_path.split('.')[-1]​    if file_type == 'pdf':​        loaders.append(PyMuPDFLoader(file_path))​    elif file_type == 'md':​        loaders.append(UnstructuredMarkdownLoader(file_path))​</code></pre>
+<pre><code>代码块​Plain Text# 下载文件并存储到text​texts = []​​for loader in loaders: texts.extend(loader.load())​</code></pre>
+<p>载入后的变量类型为langchain_core.documents.base.Document, 文档变量类型同样包含两个属性​</p>
+<ul><li>•page_content 包含该文档的内容。​</li></ul>
+<ul><li>•meta_data 为文档相关的描述性数据。​</li></ul>
+<pre><code>代码块​Plain Texttext = texts[1]​print(f"每一个元素的类型：{type(text)}.", ​    f"该文档的描述性数据：{text.metadata}", ​    f"查看该文档的内容:\n{text.page_content[0:]}", ​    sep="\n------\n")​</code></pre>
+<pre><code>代码块​Plain Text每一个元素的类型：&lt;class 'langchain_core.documents.base.Document'&gt;.​------​该文档的描述性数据：{'source': '../../data_base/knowledge_db/prompt_engineering/4. 文本概括 Summarizing.md'}​------​查看该文档的内容:​第四章 文本概括​​在繁忙的信息时代，小明是一名热心的开发者，面临着海量的文本信息处理的挑战。他需要通过研究无数的文献资料来为他的项目找到关键的信息，但是时间却远远不够。在他焦头烂额之际，他发现了大型语言模型（LLM）的文本摘要功能。​​这个功能对小明来说如同灯塔一样，照亮了他处理信息海洋的道路。LLM 的强大能力在于它可以将复杂的文本信息简化，提炼出关键的观点，这对于他来说无疑是巨大的帮助。他不再需要花费大量的时间去阅读所有的文档，只需要用 LLM 将它们概括，就可以快速获取到他所需要的信息。​​</code></pre>
+<pre><code>代码块​Plain Text</code></pre>
+<p>评论1:  熊猫公仔是生日礼物，女儿喜欢，软可爱，面部表情和善。价钱有点小，快递提前一天到货。​</p>
+<p>评论2:  漂亮卧室灯，储物功能，快速送达，灯线问题，快速解决，容易装配，关心客户和产品。​</p>
+<p>评论3:  这款电动牙刷电池续航好，但牙刷头太小，价格合理，清洁效果好。​</p>
+<p>评论4:  该评论提到了一个17件套装的产品，在11月份有折扣销售，但在12月份价格上涨。评论者提到了产品的外观和使用方法，并提到了产品质量下降的问题。最后，评论者提到他们购买了另一台搅拌机。​</p>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/enterprise-rag-guide/">企业级 RAG 深度指南</a></li><li><a href="/notes/rag-project-retrospective/">从 0 到 1 搭建企业级 RAG 知识库项目</a></li><li><a href="/notes/rag-eight-architectures/">RAG 实战：一文拆解 8 种 RAG 架构</a></li><li><a href="/notes/rag-product-design/">AI 产品经理实战：设计可扩展的企业级 RAG 系统</a></li></ul></section>
+    </article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+</body>
+</html>

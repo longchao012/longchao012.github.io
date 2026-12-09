@@ -15,11 +15,16 @@ ORIGINAL = CONTENT / "original"
 ASSETS = ROOT / "site/assets/original"
 TAGS = set("p h2 h3 h4 h5 h6 strong b em i u s del mark span sub sup blockquote "
            "ol ul li hr br pre code table caption colgroup col thead tbody tfoot tr th td "
-           "div figure figcaption a img input".split())
+           "div aside figure figcaption a img input".split())
 VOID = {"hr", "br", "col", "img", "input"}
 SKIP = {"script", "style", "template", "iframe", "object", "svg"}
 PNG = b"\x89PNG\r\n\x1a\n"
 IMAGE_PLACEHOLDER = "飞书文档 - 图片"
+HEADING_TAGS = {f"h{n}" for n in range(1, 7)}
+PRIVATE_ATTACHMENT_HOST = "internal-api-drive-stream.feishu.cn"
+PRIVATE_ATTACHMENT_URL = re.compile(
+    r"https?://" + re.escape(PRIVATE_ATTACHMENT_HOST) + r"/[^\s<>]+", re.IGNORECASE
+)
 # Keep the old deep links working where their subjects map to original sections.
 ALIASES = {
     "agent-platform": {1: ("constraints",), 2: ("compute",), 3: ("credentials",),
@@ -38,11 +43,62 @@ def attributes(values):
     return "".join(f' {key}="{escape(str(value), quote=True)}"' for key, value in values.items())
 
 
+class Outline(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_body = False
+        self.levels = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "body":
+            self.in_body = True
+        if self.in_body and tag in HEADING_TAGS:
+            self.levels.append(int(tag[1]))
+
+    def handle_endtag(self, tag):
+        if tag == "body":
+            self.in_body = False
+
+    @property
+    def first_section_level(self):
+        levels = self.levels.copy()
+        if 1 in levels:
+            levels.remove(1)  # The first H1 is shown in the page header.
+        return min(levels, default=2)
+
+
+def image_details(bitmap):
+    if bitmap.startswith(PNG) and len(bitmap) >= 24:
+        return "png", int.from_bytes(bitmap[16:20], "big"), int.from_bytes(bitmap[20:24], "big")
+    if bitmap.startswith(b"\xff\xd8"):
+        # JPEG dimensions appear in a Start of Frame segment before the scan.
+        frames = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+        offset = 2
+        while offset + 4 <= len(bitmap) and bitmap[offset] == 0xff:
+            marker = bitmap[offset + 1]
+            if marker == 0xff:
+                offset += 1
+                continue
+            if marker in {0xD9, 0xDA}:
+                break
+            size = int.from_bytes(bitmap[offset + 2:offset + 4], "big")
+            if size < 2 or offset + 2 + size > len(bitmap):
+                break
+            if marker in frames and size >= 8:
+                height = int.from_bytes(bitmap[offset + 5:offset + 7], "big")
+                width = int.from_bytes(bitmap[offset + 7:offset + 9], "big")
+                return "jpg", width, height
+            offset += 2 + size
+    raise ValueError("Expected a PNG or JPEG with dimensions")
+
+
 class Article(HTMLParser):
-    def __init__(self, slug, read_asset):
+    def __init__(self, slug, read_asset, section_level):
         super().__init__()
         self.slug = slug
         self.read_asset = read_asset
+        self.section_level = section_level
+        self.document_title = False
         self.in_body = False
         self.skip = None
         self.heading = None
@@ -52,6 +108,11 @@ class Article(HTMLParser):
         self.title = ""
         self.sections = []
         self.parts = []
+
+    def display_tag(self, tag):
+        if tag in HEADING_TAGS:
+            return f"h{min(6, max(2, int(tag[1]) + 2 - self.section_level))}"
+        return tag
 
     def handle_starttag(self, tag, attrs):
         data = dict(attrs)
@@ -64,10 +125,15 @@ class Article(HTMLParser):
         if tag in SKIP:
             self.skip = tag
             return
-        if tag == "h1" or tag == "h2":
-            self.heading = tag
-            self.heading_text = []
-        if tag not in TAGS or self.heading == "h1":
+        source_tag = tag
+        tag = self.display_tag(tag)
+        if source_tag == "h1" and not self.title:
+            self.document_title = True
+        if self.document_title or tag == "h2":
+            if source_tag in HEADING_TAGS:
+                self.heading = source_tag
+                self.heading_text = []
+        if tag not in TAGS or self.document_title:
             return
         safe = {}
         if tag == "h2":
@@ -81,7 +147,7 @@ class Article(HTMLParser):
         if tag == "a":
             href = data.get("href", "")
             link = urlsplit(href)
-            if link.scheme in {"https", "http"} and link.netloc:
+            if link.scheme in {"https", "http"} and link.hostname and link.hostname != PRIVATE_ATTACHMENT_HOST:
                 safe = {"href": href, "rel": "noopener noreferrer"}
         if tag == "input":
             if data.get("type") != "checkbox":
@@ -89,7 +155,9 @@ class Article(HTMLParser):
             safe = {"type": "checkbox", "disabled": "", "aria-label": "原文检查项"}
             if "checked" in data:
                 safe["checked"] = ""
-        if tag == "div" and data.get("class") in {"feishu-table-wrap", "image-row"}:
+        if tag in {"div", "figure"} and data.get("class") in {
+            "feishu-table-wrap", "image-row", "feishu-visual-block", "feishu-file-card", "feishu-unsupported-block",
+        }:
             safe["class"] = data["class"]
         if tag == "col" and re.fullmatch(r"width:\s*\d+(?:\.\d+)?%", data.get("style", "")):
             safe["style"] = data["style"]
@@ -110,11 +178,13 @@ class Article(HTMLParser):
         if self.heading == tag:
             title = "".join(self.heading_text).strip()
             self.heading = None
-            if tag == "h1":
+            if self.document_title:
                 self.title = title
+                self.document_title = False
                 return
             self.sections.append({"id": f"section-{len(self.sections) + 1}", "title": title})
-        if tag in TAGS - VOID and self.heading != "h1":
+        tag = self.display_tag(tag)
+        if tag in TAGS - VOID and not self.document_title:
             self.parts.append(f"</{tag}>")
 
     def handle_data(self, data):
@@ -122,28 +192,30 @@ class Article(HTMLParser):
             self.title_text.append(data)
         if not self.in_body or self.skip:
             return
+        data = PRIVATE_ATTACHMENT_URL.sub("附件需原访问权限", data)
         if self.slug == "discovery" and data.strip() == IMAGE_PLACEHOLDER:
             return
         if self.heading:
             self.heading_text.append(data)
-        if self.heading != "h1":
+        if not self.document_title:
             self.parts.append(escape(data, quote=False))
 
     def image(self, attrs):
         src = attrs["src"]
-        bitmap = b64decode(src.removeprefix("data:image/png;base64,"), validate=True) if src.startswith(
-            "data:image/png;base64,") else self.read_asset(src)
-        if not bitmap.startswith(PNG) or len(bitmap) < 24:
-            raise ValueError(f"Unsupported image in {self.slug}; review the original before publishing")
+        if re.match(r"^data:image/(?:png|jpeg);base64,", src):
+            bitmap = b64decode(src.split(",", 1)[1], validate=True)
+        else:
+            bitmap = self.read_asset(src)
+        extension, width, height = image_details(bitmap)
+        if not width or not height:
+            raise ValueError(f"Invalid image dimensions in {self.slug}")
         digest = sha256(bitmap).hexdigest()[:16]
-        dest = ASSETS / f"{self.slug}-{digest}.png"
+        dest = ASSETS / f"{self.slug}-{digest}.{extension}"
         dest.write_bytes(bitmap)
         url = "/assets/original/" + dest.name
         alt = attrs.get("alt", "")
         if self.slug == "discovery" and alt.strip() == IMAGE_PLACEHOLDER:
             alt = ""
-        width = int.from_bytes(bitmap[16:20], "big")
-        height = int.from_bytes(bitmap[20:24], "big")
         image = attributes({"src": url, "alt": alt, "width": width, "height": height, "loading": "lazy"})
         label = escape(f"查看原图：{alt}" if alt else "查看原图", quote=True)
         return f'<a class="original-image" href="{url}" aria-label="{label}"><img{image}></a>'
@@ -160,6 +232,16 @@ def resolve_asset(document, ref):
     return document.parent / path
 
 
+def render_article(html, slug, read_asset):
+    outline = Outline()
+    outline.feed(html)
+    outline.close()
+    article = Article(slug, read_asset, outline.first_section_level)
+    article.feed(html)
+    article.close()
+    return article
+
+
 def parse_article(file, slug):
     if file.suffix.lower() == ".zip":
         with ZipFile(file) as archive:
@@ -168,12 +250,11 @@ def parse_article(file, slug):
             if len(documents) != 1:
                 raise ValueError(f"Expected exactly one HTML document in {file.name}")
             document = documents[0]
-            article = Article(slug, lambda ref: archive.read(str(resolve_asset(document, ref))))
-            article.feed(archive.read(str(document)).decode("utf-8"))
+            article = render_article(archive.read(str(document)).decode("utf-8-sig"), slug,
+                                     lambda ref: archive.read(str(resolve_asset(document, ref))))
     else:
-        article = Article(slug, lambda ref: resolve_asset(file, ref).read_bytes())
-        article.feed(file.read_text(encoding="utf-8"))
-    article.close()
+        article = render_article(file.read_text(encoding="utf-8-sig"), slug,
+                                 lambda ref: resolve_asset(file, ref).read_bytes())
     if not article.display_title or not article.sections:
         raise ValueError(f"Missing article title or section in {file.name}")
     return article
