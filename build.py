@@ -78,7 +78,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=7">
+  <link rel="stylesheet" href="/assets/site.css?v=8">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -146,11 +146,19 @@ def homepage():
         </a>
         <a class="hero-related hero-simulator" href="{SIMULATOR}">
           <span class="hero-initial" aria-hidden="true">练</span>
-          <span><strong>项目沟通模拟器</strong><small>三轮客户对话，即可查看复盘</small></span>
+          <span><strong>项目沟通模拟器</strong><small>三轮对话，查看复盘</small></span>
         </a>
         <a class="hero-related hero-architecture" href="/notes/agent-platform/">
           <span class="hero-initial" aria-hidden="true">AI</span>
           <span><strong>企业级 Agent 架构</strong><small>控制面、沙箱与工作区</small></span>
+        </a>
+        <a class="hero-related hero-build" href="/notes/enterprise-agent-build/">
+          <span class="hero-initial" aria-hidden="true">工</span>
+          <span><strong>企业级 Agent 落地</strong><small>售后工单项目的交付全过程</small></span>
+        </a>
+        <a class="hero-related hero-rag" href="/notes/enterprise-rag-guide/">
+          <span class="hero-initial" aria-hidden="true">RAG</span>
+          <span><strong>企业级 RAG 指南</strong><small>从检索到生产级知识系统</small></span>
         </a>
       </div>
     </section>
