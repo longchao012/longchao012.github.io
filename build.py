@@ -12,6 +12,7 @@ PROFILE = "https://github.com/longchao012"
 REPO = PROFILE + "/longchao012.github.io"
 ORIGINAL = ROOT / "content/original"
 SIMULATOR = "/simulator/"
+REVIEW = "/simulator/review/"
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/site.css?v=4">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -209,6 +210,9 @@ def build():
     simulator = (ROOT / "templates/simulator.html").read_text(encoding="utf-8")
     write_file("simulator/index.html", page("项目沟通模拟器 · Longchao 技术笔记",
                "在虚构项目中练习三轮客户沟通，并查看四维反馈和复盘。", SIMULATOR, simulator))
+    review = (ROOT / "templates/simulator-review.html").read_text(encoding="utf-8")
+    write_file("simulator/review/index.html", page("项目沟通复盘 · Longchao 技术笔记",
+               "查看一次项目沟通练习的四维诊断、逐轮反馈和下一步问题。", REVIEW, review))
     write_file("404.html", page("页面未找到 · Longchao 技术笔记", "返回 Longchao 技术笔记首页。", "/404.html",
                                '<main class="shell missing" id="main"><h1>页面未找到</h1><p><a class="text-link" href="/">返回首页</a></p></main>'))
     write_file("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n")
