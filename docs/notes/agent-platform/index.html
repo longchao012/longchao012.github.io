@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b141c">
+  <title>手脑分离与边界治理 · Longchao 技术笔记</title>
+  <meta name="description" content="从控制面与执行面拆分出发，梳理临时算力、凭据、长任务和团队工作区的设计取舍。">
+  <meta property="og:title" content="手脑分离与边界治理 · Longchao 技术笔记">
+  <meta property="og:description" content="从控制面与执行面拆分出发，梳理临时算力、凭据、长任务和团队工作区的设计取舍。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/agent-platform/">
+  <link rel="canonical" href="https://jczai.com/notes/agent-platform/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span>Longchao<span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a href="/#notes">文章</a>
+      <a href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <a class="back-link" href="/#notes">返回文章</a>
+  <div class="note-header">
+    <span class="tag">架构设计笔记</span>
+    <h1>手脑分离与边界治理</h1><p class="note-subtitle">企业级 Agent 平台的总体架构设计</p>
+    <p class="note-byline">Longchao · 据飞书同题文稿整理</p>
+  </div>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#constraints">单机假设为何失效</a></li><li><a href="#compute">把算力和工作现场分开</a></li><li><a href="#credentials">把凭据留在信任边界内</a></li><li><a href="#tasks">持久化状态，并明确任务如何结束</a></li><li><a href="#workspace">让 Workspace 承担资产归属</a></li><li><a href="#checks">上线前如何验证</a></li></ul></nav></aside>
+    <article class="prose" aria-label="手脑分离与边界治理"><p>在个人电脑上，Agent 可以在同一个进程环境里思考、运行命令、读写文件。这个模型进入企业后，最先遇到的问题是权限和生命周期：用户离开页面时任务是否继续？执行环境被回收后文件找谁要？沙箱能访问哪些系统，谁来授权？</p>
+<p>一种架构思路是将 Agent 的决策和执行分开。<strong>控制面负责状态、策略和任务协调，执行面运行受约束的工具；租约到期可以替换算力，工作成果则留在有权限边界的存储中。</strong></p>
+<h2 id="constraints">单机假设为何失效</h2>
+<p>单机 CLI 借用当前用户的文件系统、凭据和进程生命周期。这些默认条件在企业多租户环境里需要重新定义：</p>
+<ul><li><strong>故障隔离。</strong> 某个任务占满 CPU 或写坏临时目录时，影响应限制在它获准使用的执行环境里。</li><li><strong>授权与归属。</strong> 任务能读什么、写什么，需要由用户身份、工作区和任务权限共同约束。</li><li><strong>独立生命周期。</strong> 浏览器连接、后台任务、执行环境和交付物各有自己的生命周期，不能依赖同一次 HTTP 请求存活。</li></ul>
+<h2 id="compute">把算力和工作现场分开</h2>
+<p>控制面（Harness）保存会话、执行策略和任务状态，按需申请执行环境。沙箱接收任务，返回标准输出、退出状态和产物。依赖缓存、代码和生成文件应按用途持久化，范围由工作区权限决定。</p>
+<figure><img src="/assets/control-execution.png" alt="控制面和执行面之间的调度关系，以及工作区的持久化路径" width="1200" height="690" loading="lazy"><figcaption>控制面和执行面之间的调度关系，以及工作区的持久化路径</figcaption></figure>
+<p><strong>关键取舍。</strong> 每个任务启动新环境，隔离与回收更直接，但有冷启动和缓存损失。复用环境可以更快，租约回收、清理和跨任务污染就需要单独治理。持久卷也带来并发写入问题：共享产物适合只读发布，需要修改的目录应有明确的写入归属。</p>
+<h2 id="credentials">把凭据留在信任边界内</h2>
+<p>将短期授权与任务身份绑定，在受控的工具服务或出口代理处执行业务授权。沙箱侧使用受限的凭据引用，并按任务限制可访问的目标与操作。记录授权、调用和结果，日志本身避免保留敏感字段。</p>
+<p><strong>关键取舍。</strong> 加一层代理后，域名允许列表只能回答“能去哪里”，操作授权还要回答“谁能对哪个资源做什么”。如果允许读取一个项目，权限设计不能顺带允许写入组织内的其他项目。出口管控、服务端授权和凭据轮换需要一起考虑。</p>
+<h2 id="tasks">持久化状态，并明确任务如何结束</h2>
+<p>用追加事件记录任务受理、启动、输出、取消和完成。相对每次重写不断增长的状态快照，追加可以减少重复写入；重放成本可通过周期快照控制。事件处理仍需考虑排序、重复投递和恢复幂等性。</p>
+<p>长任务把执行生命周期与网页连接分离。连接关闭后，浏览器可以凭任务 ID 查询，或从已有日志游标续接。一次任务重试应产生新的执行代次，取消请求只作用于它指向的那一次运行。</p>
+<p>```text
+已受理 → 运行中 ─┬─→ 成功 / 失败
+                  └─→ 正在取消 → 已取消</p>
+<p>断开连接 → 保留任务 ID 和日志位置 → 重连后继续查看
+```</p>
+<p><strong>关键取舍。</strong> 工具调用已返回或已排队，只能证明任务被受理。最终交付应以执行状态和产物校验为准。涉及外部写入时，要在工具侧设计去重或幂等，避免恢复重跑产生第二份结果。</p>
+<h2 id="workspace">让 Workspace 承担资产归属</h2>
+<p>工作区负责成员、角色、知识资产、工具策略和执行记录。个人会话可以提供独立的工作副本；多人协作则围绕同一个任务共享成果，在需要并行修改时分配各自的工作目录。</p>
+<p><strong>关键取舍。</strong> 共享资料能减少重复劳动，也扩大了访问范围。需要按任务与成员角色授予访问。在人员离组之后，应能回收访问而且保留组织有权使用的产物、审核记录和复盘材料。</p>
+<h2 id="checks">上线前如何验证</h2>
+<ul><li><strong>重建沙箱。</strong> 销毁执行实例后重新挂载工作区，核对应该留下的产物和应该清理的临时内容。</li><li><strong>越权边界。</strong> 用低权限任务请求访问其他工作区或发起未授权操作，验证拒绝和审计记录。</li><li><strong>恢复与重试。</strong> 模拟断开连接、Worker 重启、消息重复、旧取消请求延迟，核对最终状态和产物。</li><li><strong>运行成本。</strong> 分别测量冷启动、并发租约、日志积累和状态重放，确定缓存、超时和快照策略。</li></ul>
+<p>这是一份架构设计笔记。选型时可以先走通一条任务链路，再逐项验证这些边界是否成立。</p></article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+</body>
+</html>
