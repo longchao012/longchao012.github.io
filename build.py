@@ -79,7 +79,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=9">
+  <link rel="stylesheet" href="/assets/site.css?v=10">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -174,15 +174,6 @@ def featured_decks():
           <div class="featured-stack shortcut-stack" data-stack="shortcuts">{"".join(shortcuts)}
           </div>
         </div>
-        <div class="featured-controls" role="group" aria-label="精选卡片轮播控制" hidden>
-          <div class="featured-steps">
-            <button type="button" data-step="-1">上一张</button>
-            <span class="featured-count" aria-hidden="true"></span>
-            <button type="button" data-step="1">下一张</button>
-          </div>
-          <button type="button" class="featured-toggle" data-rotation>暂停轮播</button>
-        </div>
-        <p class="visually-hidden" data-feature-announcement aria-live="polite"></p>
       </section>
 """
 
@@ -238,7 +229,7 @@ def homepage():
   </section>
 </main>
 <script src="/assets/notes.js" defer></script>
-<script src="/assets/featured.js" defer></script>
+<script src="/assets/featured.js?v=2" defer></script>
 """
 
 

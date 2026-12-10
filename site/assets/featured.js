@@ -2,18 +2,14 @@
   const featured = document.querySelector("[data-featured-carousel]");
   const stacks = [...featured.querySelectorAll("[data-stack]")]
     .map(stack => ({ cards: [...stack.children], index: 0 }));
-  const controls = featured.querySelector(".featured-controls");
-  const count = featured.querySelector(".featured-count");
-  const announcement = featured.querySelector("[data-feature-announcement]");
-  const toggle = featured.querySelector("[data-rotation]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const interval = 6500;
-  let paused = motion.matches;
+  const readingTime = 4400;
   let hovered = false;
   let visible = true;
-  let timer;
+  let upcoming;
+  let transition = null;
 
-  function paint() {
+  function showFrontCards() {
     for (const { cards, index } of stacks) {
       cards.forEach((card, position) => {
         const depth = (position - index + cards.length) % cards.length;
@@ -24,37 +20,49 @@
         else card.removeAttribute("aria-hidden");
       });
     }
-    const { cards, index } = stacks[0];
-    count.textContent = `${index + 1} / ${cards.length}`;
-    toggle.textContent = paused ? "继续轮播" : "暂停轮播";
+  }
+
+  function canRotate() {
+    return !motion.matches && !hovered && visible && !document.hidden &&
+      !featured.contains(document.activeElement);
   }
 
   function schedule() {
-    clearTimeout(timer);
-    if (!paused && !hovered && visible && !document.hidden && !featured.contains(document.activeElement)) {
-      timer = setTimeout(() => advance(1), interval);
-    }
+    clearTimeout(upcoming);
+    if (!transition && canRotate()) upcoming = setTimeout(rotate, readingTime);
   }
 
-  function advance(step, userInitiated = false) {
-    for (const stack of stacks) {
-      stack.index = (stack.index + step + stack.cards.length) % stack.cards.length;
-    }
-    paint();
-    if (userInitiated) {
-      const { cards, index } = stacks[0];
-      announcement.textContent = `第 ${index + 1} 张，共 ${cards.length} 张，${cards[index].querySelector("strong").textContent}`;
+  function rotate() {
+    if (!canRotate()) return;
+    transition = stacks.map(stack => {
+      const next = (stack.index + 1) % stack.cards.length;
+      const outgoing = stack.cards[stack.index];
+      const incoming = stack.cards[next];
+      outgoing.classList.add("deck-outgoing");
+      incoming.classList.add("deck-incoming");
+      return { stack, next, outgoing, incoming };
+    });
+  }
+
+  function finishRotation(commit) {
+    if (transition) {
+      if (commit) {
+        for (const { stack, next } of transition) stack.index = next;
+        showFrontCards();
+      }
+      for (const { outgoing, incoming } of transition) {
+        outgoing.classList.remove("deck-outgoing");
+        incoming.classList.remove("deck-incoming");
+      }
+      transition = null;
     }
     schedule();
   }
 
-  for (const button of featured.querySelectorAll("[data-step]")) {
-    button.addEventListener("click", () => advance(Number(button.dataset.step), true));
-  }
-  toggle.addEventListener("click", () => {
-    paused = !paused;
-    paint();
-    schedule();
+  featured.addEventListener("animationend", event => {
+    if (event.animationName === "deck-away" && event.target === transition?.at(-1).outgoing) {
+      finishRotation(true);
+    }
   });
   featured.addEventListener("pointerenter", event => {
     if (event.pointerType === "mouse") {
@@ -66,24 +74,18 @@
     hovered = false;
     schedule();
   });
-  featured.addEventListener("focusin", schedule);
+  featured.addEventListener("focusin", () => finishRotation(false));
   featured.addEventListener("focusout", () => requestAnimationFrame(schedule));
-  document.addEventListener("visibilitychange", schedule);
-  motion.addEventListener("change", () => {
-    if (motion.matches) paused = true;
-    paint();
-    schedule();
-  });
+  document.addEventListener("visibilitychange", () => finishRotation(false));
+  motion.addEventListener("change", () => finishRotation(false));
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      schedule();
+      if (visible) schedule();
+      else finishRotation(false);
     });
     observer.observe(featured);
   }
 
-  paint();
-  controls.hidden = false;
-  featured.classList.add("is-ready");
   schedule();
 })();
