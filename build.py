@@ -65,6 +65,7 @@ NOTES = (
 
 
 def page(title, description, url, content):
+    body_class = ' class="home-page"' if url == "/" else ""
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -79,9 +80,9 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=13">
+  <link rel="stylesheet" href="/assets/site.css?v=14">
 </head>
-<body>
+<body{body_class}>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
     <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
@@ -229,7 +230,7 @@ def homepage():
   </section>
 </main>
 <script src="/assets/notes.js" defer></script>
-<script src="/assets/featured.js?v=4" defer></script>
+<script src="/assets/featured.js?v=5" defer></script>
 """
 
 
