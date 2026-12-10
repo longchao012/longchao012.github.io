@@ -79,7 +79,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=10">
+  <link rel="stylesheet" href="/assets/site.css?v=11">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -130,10 +130,10 @@ FEATURED_TOPICS = (
 )
 
 FEATURED_SHORTCUTS = (
-    ("agent-platform", "system", "AI", "企业级 Agent 架构", "控制面、沙箱与工作区"),
-    ("codex-harness", "discovery", "C", "Codex Harness 拆解", "上下文、工具边界与验证"),
-    ("fde-workbench", "rag", "工", "FDE 工作台搭建", "从开发环境到测试与部署"),
-    ("ai-digital-workforce", "project", "AI", "企业 AI 数字员工", "Multi-Agent 办公自动化"),
+    ("agent-platform", "system", "AI", "架构", "企业级 Agent 架构", "控制面、沙箱与工作区"),
+    ("codex-harness", "discovery", "C", "工具链", "Codex Harness 拆解", "上下文、工具边界与验证"),
+    ("fde-workbench", "rag", "工", "工作台", "FDE 工作台搭建", "从开发环境到测试与部署"),
+    ("ai-digital-workforce", "project", "AI", "案例", "企业 AI 数字员工", "Multi-Agent 办公自动化"),
 )
 
 
@@ -147,7 +147,7 @@ def featured_decks():
     for idx, (slug, tone, label, title, summary, steps) in enumerate(FEATURED_TOPICS):
         flow = "<i></i>".join(f"<span>{step}</span>" for step in steps)
         topics.append(f"""
-          <a class="spotlight deck-card" href="/notes/{slug}/" data-tone="{tone}" {deck_attributes(idx)}>
+          <a class="spotlight deck-card" href="/notes/{slug}/" data-tone="{tone}" data-peek="{label}" {deck_attributes(idx)}>
             <span class="spotlight-label"><span class="signal" aria-hidden="true"></span>{label}</span>
             <strong>{title}</strong>
             <p>{summary}</p>
@@ -155,11 +155,11 @@ def featured_decks():
           </a>""")
     shortcuts = [
         f"""
-            <a class="hero-related deck-card" href="/notes/{slug}/" data-tone="{tone}" {deck_attributes(idx)}>
+            <a class="hero-related deck-card" href="/notes/{slug}/" data-tone="{tone}" data-peek="{label}" {deck_attributes(idx)}>
               <span class="hero-initial" aria-hidden="true">{icon}</span>
               <span><strong>{title}</strong><small>{summary}</small></span>
             </a>"""
-        for idx, (slug, tone, icon, title, summary) in enumerate(FEATURED_SHORTCUTS)
+        for idx, (slug, tone, icon, label, title, summary) in enumerate(FEATURED_SHORTCUTS)
     ]
     return f"""
       <section class="hero-visual" aria-label="精选文章与互动练习" data-featured-carousel>
@@ -229,7 +229,7 @@ def homepage():
   </section>
 </main>
 <script src="/assets/notes.js" defer></script>
-<script src="/assets/featured.js?v=2" defer></script>
+<script src="/assets/featured.js?v=3" defer></script>
 """
 
 
