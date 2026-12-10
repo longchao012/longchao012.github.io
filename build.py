@@ -79,7 +79,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=8">
+  <link rel="stylesheet" href="/assets/site.css?v=9">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -118,6 +118,75 @@ def card(note):
 </li>"""
 
 
+FEATURED_TOPICS = (
+    ("discovery", "discovery", "现场调研", "需求是怎么问出来的？",
+     "从一句「我们想上 AI」开始，用访谈、观察和样本收敛问题。", ("访谈", "观察", "抽样")),
+    ("enterprise-agent-build", "project", "项目实战", "企业级 Agent 如何交付？",
+     "用一个售后工单项目，串起需求澄清、页面原型、技术选型和开发交付。", ("定范围", "做原型", "交付")),
+    ("enterprise-rag-guide", "rag", "RAG 与知识库", "RAG 怎么走到生产？",
+     "从文档处理和检索出发，梳理评估、优化与生产级知识系统。", ("检索", "评估", "优化")),
+    ("legacy-systems", "system", "系统与架构", "怎么接手客户的旧系统？",
+     "通过访谈、资料和数据流画出现状地图，找到风险可控的集成切口。", ("盘点", "追踪", "集成")),
+)
+
+FEATURED_SHORTCUTS = (
+    ("agent-platform", "system", "AI", "企业级 Agent 架构", "控制面、沙箱与工作区"),
+    ("codex-harness", "discovery", "C", "Codex Harness 拆解", "上下文、工具边界与验证"),
+    ("fde-workbench", "rag", "工", "FDE 工作台搭建", "从开发环境到测试与部署"),
+    ("ai-digital-workforce", "project", "AI", "企业 AI 数字员工", "Multi-Agent 办公自动化"),
+)
+
+
+def deck_attributes(index):
+    hidden = ' inert aria-hidden="true" tabindex="-1"' if index else ""
+    return f'data-depth="{index}"{hidden}'
+
+
+def featured_decks():
+    topics = []
+    for idx, (slug, tone, label, title, summary, steps) in enumerate(FEATURED_TOPICS):
+        flow = "<i></i>".join(f"<span>{step}</span>" for step in steps)
+        topics.append(f"""
+          <a class="spotlight deck-card" href="/notes/{slug}/" data-tone="{tone}" {deck_attributes(idx)}>
+            <span class="spotlight-label"><span class="signal" aria-hidden="true"></span>{label}</span>
+            <strong>{title}</strong>
+            <p>{summary}</p>
+            <div class="spotlight-flow" aria-hidden="true">{flow}</div>
+          </a>""")
+    shortcuts = [
+        f"""
+            <a class="hero-related deck-card" href="/notes/{slug}/" data-tone="{tone}" {deck_attributes(idx)}>
+              <span class="hero-initial" aria-hidden="true">{icon}</span>
+              <span><strong>{title}</strong><small>{summary}</small></span>
+            </a>"""
+        for idx, (slug, tone, icon, title, summary) in enumerate(FEATURED_SHORTCUTS)
+    ]
+    return f"""
+      <section class="hero-visual" aria-label="精选文章与互动练习" data-featured-carousel>
+        <div class="visual-orbit" aria-hidden="true"></div>
+        <div class="featured-stack spotlight-stack" data-stack="topics">{"".join(topics)}
+        </div>
+        <div class="featured-shortcuts">
+          <a class="hero-related hero-simulator" href="{SIMULATOR}" data-tone="discovery">
+            <span class="hero-initial" aria-hidden="true">练</span>
+            <span><strong>项目沟通模拟器</strong><small>三轮对话，查看复盘</small></span>
+          </a>
+          <div class="featured-stack shortcut-stack" data-stack="shortcuts">{"".join(shortcuts)}
+          </div>
+        </div>
+        <div class="featured-controls" role="group" aria-label="精选卡片轮播控制" hidden>
+          <div class="featured-steps">
+            <button type="button" data-step="-1">上一张</button>
+            <span class="featured-count" aria-hidden="true"></span>
+            <button type="button" data-step="1">下一张</button>
+          </div>
+          <button type="button" class="featured-toggle" data-rotation>暂停轮播</button>
+        </div>
+        <p class="visually-hidden" data-feature-announcement aria-live="polite"></p>
+      </section>
+"""
+
+
 def homepage():
     cards = "".join(card(note) for note in NOTES)
     filters = "".join(
@@ -137,31 +206,7 @@ def homepage():
           <a class="button secondary" href="{REPO}">GitHub 源码</a>
         </div>
       </div>
-      <div class="hero-visual" aria-label="精选文章与互动练习">
-        <div class="visual-orbit" aria-hidden="true"></div>
-        <a class="spotlight" href="/notes/discovery/">
-          <span class="spotlight-label"><span class="signal" aria-hidden="true"></span>现场调研</span>
-          <strong>需求是怎么问出来的？</strong>
-          <p>从一句「我们想上 AI」开始，用访谈、观察和样本收敛问题。</p>
-          <div class="spotlight-flow" aria-hidden="true"><span>访谈</span><i></i><span>观察</span><i></i><span>抽样</span></div>
-        </a>
-        <a class="hero-related hero-simulator" href="{SIMULATOR}">
-          <span class="hero-initial" aria-hidden="true">练</span>
-          <span><strong>项目沟通模拟器</strong><small>三轮对话，查看复盘</small></span>
-        </a>
-        <a class="hero-related hero-architecture" href="/notes/agent-platform/">
-          <span class="hero-initial" aria-hidden="true">AI</span>
-          <span><strong>企业级 Agent 架构</strong><small>控制面、沙箱与工作区</small></span>
-        </a>
-        <a class="hero-related hero-build" href="/notes/enterprise-agent-build/">
-          <span class="hero-initial" aria-hidden="true">工</span>
-          <span><strong>企业级 Agent 落地</strong><small>售后工单项目的交付全过程</small></span>
-        </a>
-        <a class="hero-related hero-rag" href="/notes/enterprise-rag-guide/">
-          <span class="hero-initial" aria-hidden="true">RAG</span>
-          <span><strong>企业级 RAG 指南</strong><small>从检索到生产级知识系统</small></span>
-        </a>
-      </div>
+      {featured_decks().strip()}
     </section>
   </div>
   <section id="notes" class="notes shell" aria-labelledby="notes-title">
@@ -193,6 +238,7 @@ def homepage():
   </section>
 </main>
 <script src="/assets/notes.js" defer></script>
+<script src="/assets/featured.js" defer></script>
 """
 
 
