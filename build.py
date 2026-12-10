@@ -79,7 +79,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=12">
+  <link rel="stylesheet" href="/assets/site.css?v=13">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>

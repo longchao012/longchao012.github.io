@@ -36,11 +36,35 @@ h1, h2, h3 { line-height: 1.2; }
 .header nav a:hover, .footer a:hover, .back-link:hover, .toc a:hover { color: var(--primary); }
 .header nav .nav-repo { color: var(--primary); border: 1px solid var(--line); border-radius: 9px; padding: .38rem .85rem; }
 .hero-band {
+  position: relative;
+  isolation: isolate;
   background:
     radial-gradient(ellipse at 80% 34%, #dbe4ff 0%, transparent 44%),
     radial-gradient(ellipse at 9% 10%, #ebe7ff 0%, transparent 47%),
     linear-gradient(180deg,#f1f4ff 0%,#fcfcff 88%);
   border-bottom: 1px solid #eef1f8;
+}
+.hero-band::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  max-width: 1440px;
+  margin-inline: auto;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+  background:
+    radial-gradient(ellipse at 74% 34%, #a899fa8c, transparent 53%),
+    radial-gradient(ellipse at 87% 77%, #7ed6ee91, transparent 46%),
+    radial-gradient(ellipse at 19% 42%, #c1afff59, transparent 49%);
+  opacity: .5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-band::before { animation: hero-breathe 9s ease-in-out -2s infinite; }
+}
+@keyframes hero-breathe {
+  0%, 100% { opacity: .2; }
+  50% { opacity: .95; }
 }
 .hero { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; min-height: 477px; padding-block: 56px; }
 .eyebrow { display: inline-block; padding: .23rem .75rem; border-radius: 99px; background: #faf9ff; border: 1px solid #dedaf5; color: #5446aa; font-size: .85rem; font-weight: 680; }
@@ -229,6 +253,12 @@ h1, h2, h3 { line-height: 1.2; }
   .header nav a { font-size: .82rem; }
   .header nav .nav-repo { padding-inline: .5rem; }
   .brand-note { display: none; }
+  .hero-band::before {
+    background:
+      radial-gradient(ellipse at 66% 58%, #a899fa8c, transparent 55%),
+      radial-gradient(ellipse at 79% 84%, #7ed6ee91, transparent 46%),
+      radial-gradient(ellipse at 14% 20%, #c1afff59, transparent 46%);
+  }
   .hero { grid-template-columns: 1fr; gap: 1.2rem; min-height: 0; padding-block: 34px 35px; }
   .hero h1 { font-size: clamp(2.45rem, 10.7vw, 3.45rem); }
   .hero-description { font-size: 1.02rem; }
