@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fafbff">
-  <title>1️⃣项目一：企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台 · Longchao 技术笔记</title>
+  <title>企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台 · Longchao 技术笔记</title>
   <meta name="description" content="Multi-Agent 办公自动化平台的场景设计、角色分工与关键实现。">
-  <meta property="og:title" content="1️⃣项目一：企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台 · Longchao 技术笔记">
+  <meta property="og:title" content="企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台 · Longchao 技术笔记">
   <meta property="og:description" content="Multi-Agent 办公自动化平台的场景设计、角色分工与关键实现。">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://jczai.com/notes/ai-digital-workforce/">
   <link rel="canonical" href="https://jczai.com/notes/ai-digital-workforce/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=11">
+  <link rel="stylesheet" href="/assets/site.css?v=12">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -29,22 +29,22 @@
   <a class="back-link" href="/#notes">返回技术笔记</a>
   <header class="note-header">
     <span class="tag projects">项目案例</span>
-    <h1>1️⃣项目一：企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台</h1>
+    <h1>企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台</h1>
     <p class="note-byline">Longchao</p>
   </header>
   <div class="reading-layout">
     <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">1.项目背景​</a></li><li><a href="#section-2">2.需求分析与产品设计​</a></li><li><a href="#section-3">3.系统架构设计​</a></li><li><a href="#section-4">4.核心技术实现​</a></li><li><a href="#section-5">5.Agent 状态管理与任务恢复​</a></li><li><a href="#section-6">6.FDE 项目实施流程​</a></li><li><a href="#section-7">7.测试评估与验收标准​</a></li><li><a href="#section-8">8.项目风险与解决方案​</a></li><li><a href="#section-9">9.项目交付成果​</a></li></ul></nav></aside>
-    <article class="prose" aria-label="1️⃣项目一：企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台">
+    <article class="prose" aria-label="企业 AI 数字员工系统——基于 Multi-Agent 的企业办公自动化平台">
       <div class="original-content"><p>项目类型：企业 AI 应用 / Multi-Agent / Workflow / MCP​</p>
 <h2 id="section-1">1.<strong>项目背景</strong>​</h2>
-<p>某中型企业拥有销售、市场、人力、行政、财务和运营等多个部门，日常办公过程中存在大量重复性的信息处理工作。例如，销售人员需要整理客户沟通记录并更新 CRM，运营人员需要汇总每日业务数据，人力部门需要整理招聘信息和面试反馈，行政人员需要处理会议纪要、内部通知和员工制度咨询。​</p>
+<p>某中型企业拥有销售、市场、人力、行政、财务和运营等多个部门，日常办公过程中存在大量重复性的信息处理工作。例如，销售人员需要整理业务沟通记录并更新 CRM，运营人员需要汇总每日业务数据，人力部门需要整理招聘信息和面试反馈，行政人员需要处理会议纪要、内部通知和员工制度咨询。​</p>
 <p>这些工作通常分散在企业微信、飞书、OA、CRM 和 Excel 等多个系统中。员工需要在不同工具之间切换，手动整理数据并完成信息传递，不仅增加了事务性工作量，也容易出现信息遗漏、任务延迟和数据不一致等问题。​</p>
 <p>企业希望建设一套 AI 数字员工系统，让 AI 不再只是提供文字问答，而是能够理解员工指令、调用企业业务系统、完成具体任务，并将执行结果反馈给员工。​</p>
 <p>项目的核心目标是构建一个统一的 AI 工作入口，通过多个专业 Agent 分工协作，完成企业内部高频、标准化、可授权的办公任务。​</p>
 <h2 id="section-2">2.<strong>需求分析与产品设计</strong>​</h2>
 <p>经过业务调研，将企业日常办公任务归纳为三个类型。​</p>
-<p>第一类是信息处理任务，例如会议纪要生成、日报汇总、文件分类、客户沟通记录提取。这类任务主要涉及文本理解、信息抽取和内容生成。​</p>
-<p>第二类是业务系统操作，例如查询客户信息、更新 CRM、创建待办任务、查询员工制度。这类任务需要 AI 通过 API 或 MCP 接入企业内部系统。​</p>
+<p>第一类是信息处理任务，例如会议纪要生成、日报汇总、文件分类、业务沟通记录提取。这类任务主要涉及文本理解、信息抽取和内容生成。​</p>
+<p>第二类是业务系统操作，例如查询业务对象信息、更新 CRM、创建待办任务、查询员工制度。这类任务需要 AI 通过 API 或 MCP 接入企业内部系统。​</p>
 <p>第三类是跨部门协作任务，例如会议结束后自动提取行动项，将任务分配给对应人员，并在指定时间提醒负责人。这类任务通常需要多个 Agent 配合，并且涉及任务状态管理。​</p>
 <p>基于这些需求，系统设计为五个核心模块：​</p>
 <figure class="feishu-visual-block"><a class="original-image" href="/assets/original/ai-digital-workforce-443361008643022b.png" aria-label="查看原图：Sheet"><img src="/assets/original/ai-digital-workforce-443361008643022b.png" alt="Sheet" width="437" height="191" loading="lazy"></a></figure>
@@ -80,11 +80,11 @@
 <p>可以通过 MCP 将外部系统的能力封装为标准工具，例如：​</p>
 <ul><li>•<code>get_meeting_record</code>：获取会议记录。​</li></ul>
 <ul><li>•<code>create_task</code>：创建待办事项。​</li></ul>
-<ul><li>•<code>get_customer_info</code>：查询客户信息。​</li></ul>
-<ul><li>•<code>update_crm</code>：更新客户数据。​</li></ul>
+<ul><li>•<code>get_customer_info</code>：查询业务对象信息。​</li></ul>
+<ul><li>•<code>update_crm</code>：更新业务数据。​</li></ul>
 <ul><li>•<code>send_notification</code>：发送企业消息。​</li></ul>
 <p>工具调用需要包含参数校验、身份认证、超时控制和操作审计。​</p>
-<p>尤其是创建任务、修改客户资料和发送消息等具有外部副作用的操作，必须进行权限检查，并根据风险等级设置人工确认机制。​</p>
+<p>尤其是创建任务、修改业务资料和发送消息等具有外部副作用的操作，必须进行权限检查，并根据风险等级设置人工确认机制。​</p>
 <h2 id="section-5">5.<strong>Agent 状态管理与任务恢复</strong>​</h2>
 <p>企业数字员工系统通常会遇到一个问题：任务并不总能一次性执行完成。​</p>
 <p>例如，会议纪要已经生成，但创建待办时企业 API 超时。如果系统没有保存执行状态，就可能重新执行整个任务，导致重复创建待办。​</p>
@@ -132,7 +132,7 @@
 <p>企业 AI 数字员工的建设重点，不是让企业拥有多少个 Agent，而是让 AI 真正进入业务流程，完成过去需要员工手动操作的工作。​</p>
 <p>从 FDE 的角度来看，该项目涉及需求调研、流程重构、Agent 设计、系统集成、权限管理和持续运营，是一个非常典型的企业 AI 综合交付项目。​</p>
 </div>
-      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/enterprise-agent-build/">搭建一个企业级 Agent（已落地）</a></li><li><a href="/notes/customer-support-agent/">企业智能客服 Agent</a></li><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/product-knowledge-navigation/">AI 产品经理知识库导航系统</a></li><li><a href="/notes/portfolio-site-demo/">AI 产品经理个人作品集网站 Demo</a></li></ul></section>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/enterprise-agent-build/">搭建一个企业级 Agent（已落地）</a></li><li><a href="/notes/customer-support-agent/">企业内部业务支持 Agent</a></li><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/product-knowledge-navigation/">AI 产品经理知识库导航系统</a></li><li><a href="/notes/portfolio-site-demo/">AI 产品经理个人作品集网站 Demo</a></li></ul></section>
     </article>
   </div>
 </main>

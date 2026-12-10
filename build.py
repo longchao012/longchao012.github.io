@@ -40,7 +40,7 @@ NOTES = (
     Note("enterprise-agent-build", "搭建一个企业级 Agent（已落地）", "沿着企业售后工单工作台，记录从需求、原型和技术选型到开发及交付的过程。", "projects"),
     Note("enterprise-rag-guide", "企业级 RAG 深度指南", "从文档处理和检索讲到评估、优化与生产级知识系统。", "retrieval"),
     Note("ai-digital-workforce", "企业 AI 数字员工系统", "Multi-Agent 办公自动化平台的场景设计、角色分工与关键实现。", "projects"),
-    Note("customer-support-agent", "企业智能客服 Agent", "基于 RAG 与 Function Calling 的客服系统，包括检索、工具调用和开发实践。", "projects"),
+    Note("customer-support-agent", "企业内部业务支持 Agent", "基于 RAG 与 Function Calling 的内部业务支持系统，包括检索、工具调用和开发实践。", "projects"),
     Note("rag-project-retrospective", "从 0 到 1 搭建企业级 RAG 知识库项目", "从场景筛选、数据清洗和 Demo 返工，到检索重做、评估、上线与交接。", "retrieval"),
     Note("rag-eight-architectures", "RAG 实战：一文拆解 8 种 RAG 架构", "对照 Naive、Corrective、Agentic、Graph 等八种检索增强架构。", "retrieval"),
     Note("vector-knowledge-base", "搭建向量知识库", "从 Embedding API、数据处理到向量数据库，附原文的完整代码示例。", "retrieval"),
@@ -58,8 +58,8 @@ NOTES = (
     Note("business-mapping", "业务梳理与需求分析", "画出实际流程和例外，从一组能判对错的样本界定 MVP。", "delivery"),
     Note("requirements-delivery", "需求表达与文档交付", "把用户故事写成可验收的承诺，处理异常、变更和交接。", "delivery"),
     Note("model-selection", "技术方案预判与 AI 模型选型", "先跑通最小可验证链路，再比较模型、规则与 Agent 方案。", "engineering"),
-    Note("legacy-systems", "理解客户现有系统", "用访谈、资料和数据流画出现状地图，确定集成切口。", "engineering"),
-    Note("client-communication", "FDE 现场沟通与客户管理软技能", "从访谈和范围协商到延期预警，把关键决定记录下来。", "people"),
+    Note("legacy-systems", "理解现有业务系统", "用访谈、资料和数据流画出现状地图，确定集成切口。", "engineering"),
+    Note("client-communication", "FDE 现场沟通与业务协作软技能", "从访谈和范围协商到延期预警，把关键决定记录下来。", "people"),
     Note("agent-platform", "手脑分离与边界治理", "从控制面与执行面拆分出发，梳理临时算力、凭据、长任务和团队工作区的设计取舍。", "engineering"),
 )
 
@@ -79,7 +79,7 @@ def page(title, description, url, content):
   <meta property="og:url" content="{ORIGIN}{url}">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=11">
+  <link rel="stylesheet" href="/assets/site.css?v=12">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -125,7 +125,7 @@ FEATURED_TOPICS = (
      "用一个售后工单项目，串起需求澄清、页面原型、技术选型和开发交付。", ("定范围", "做原型", "交付")),
     ("enterprise-rag-guide", "rag", "RAG 与知识库", "RAG 怎么走到生产？",
      "从文档处理和检索出发，梳理评估、优化与生产级知识系统。", ("检索", "评估", "优化")),
-    ("legacy-systems", "system", "系统与架构", "怎么接手客户的旧系统？",
+    ("legacy-systems", "system", "系统与架构", "怎么接手公司里的旧系统？",
      "通过访谈、资料和数据流画出现状地图，找到风险可控的集成切口。", ("盘点", "追踪", "集成")),
 )
 
@@ -203,7 +203,7 @@ def homepage():
   <section id="notes" class="notes shell" aria-labelledby="notes-title">
     <div class="section-head">
       <h2 id="notes-title">技术笔记</h2>
-      <p>从看懂客户现场，到设计能运行、能验收的系统。</p>
+      <p>从看懂业务现场，到设计能运行、能验收的系统。</p>
     </div>
     <div class="notes-controls" hidden>
       <div class="filters" role="group" aria-label="按主题筛选">
@@ -229,7 +229,7 @@ def homepage():
   </section>
 </main>
 <script src="/assets/notes.js" defer></script>
-<script src="/assets/featured.js?v=3" defer></script>
+<script src="/assets/featured.js?v=4" defer></script>
 """
 
 

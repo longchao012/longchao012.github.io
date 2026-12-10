@@ -4,7 +4,7 @@
     .map(stack => ({ cards: [...stack.children], index: 0 }));
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const readingTime = 4400;
-  let hovered = false;
+  const selectionReadingTime = 5800;
   let visible = true;
   let upcoming;
   let transition = null;
@@ -31,26 +31,27 @@
   }
 
   function canRotate() {
-    return !motion.matches && !hovered && visible && !document.hidden &&
-      !featured.contains(document.activeElement);
+    const focus = document.activeElement;
+    const keyboardFocus = featured.contains(focus) && focus.matches(":focus-visible");
+    return !motion.matches && visible && !document.hidden && !keyboardFocus;
   }
 
-  function schedule() {
+  function schedule(delay = readingTime) {
     clearTimeout(upcoming);
     if (!transition && canRotate()) {
       upcoming = setTimeout(() => {
         if (canRotate()) turn(stacks, 1);
-      }, readingTime);
+      }, delay);
     }
   }
 
-  function turn(decks, step, selected = null) {
+  function turn(decks, step, selected = null, keyboard = false) {
     clearTimeout(upcoming);
     const pairs = decks.map(stack => {
       const next = (stack.index + step) % stack.cards.length;
       return { stack, next, outgoing: stack.cards[stack.index], incoming: stack.cards[next] };
     });
-    transition = { pairs, selected };
+    transition = { pairs, selected, keyboard };
     if (motion.matches) {
       finish(true);
       return;
@@ -62,8 +63,9 @@
   }
 
   function finish(commit) {
+    let delay = readingTime;
     if (transition) {
-      const { pairs, selected } = transition;
+      const { pairs, selected, keyboard } = transition;
       transition = null;
       if (commit) {
         for (const { stack, next } of pairs) stack.index = next;
@@ -73,9 +75,12 @@
         outgoing.classList.remove("deck-outgoing");
         incoming.classList.remove("deck-incoming");
       }
-      if (commit && selected) selected.focus({ preventScroll: true });
+      if (commit && selected) {
+        delay = selectionReadingTime;
+        if (keyboard) selected.focus({ preventScroll: true });
+      }
     }
-    schedule();
+    schedule(delay);
   }
 
   featured.addEventListener("animationend", event => {
@@ -95,22 +100,12 @@
     if (depth >= 3 || transition?.selected) return;
     const stack = stacks.find(deck => deck.cards.includes(card));
     if (transition) finish(false);
-    turn([stack], depth, card);
+    turn([stack], depth, card, event.detail === 0);
   });
   featured.addEventListener("keydown", event => {
     if (event.key !== " " || !event.target.matches(".deck-card[role='button']")) return;
     event.preventDefault();
     if (!event.repeat) event.target.click();
-  });
-  featured.addEventListener("pointerenter", event => {
-    if (event.pointerType === "mouse") {
-      hovered = true;
-      schedule();
-    }
-  });
-  featured.addEventListener("pointerleave", () => {
-    hovered = false;
-    schedule();
   });
   featured.addEventListener("focusin", () => {
     if (transition?.selected) return;

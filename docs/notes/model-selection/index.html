@@ -12,7 +12,7 @@
   <meta property="og:url" content="https://jczai.com/notes/model-selection/">
   <link rel="canonical" href="https://jczai.com/notes/model-selection/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=11">
+  <link rel="stylesheet" href="/assets/site.css?v=12">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -54,7 +54,7 @@
 <p><strong>能力匹配度。</strong> 不是通用 benchmark 分数，而是<strong>在你的评估集上的表现</strong>。一个模型在 MMLU 上得分更高，但在你的 50 条标注样本上通过率更低，就不该选它。评估集是选型的唯一裁判。​</p>
 <p><strong>成本结构。</strong> 闭源 API 按 token 计费，长期运行成本 = 日均调用量 × 平均 token 数 × 单价；开源/私有化部署有固定算力成本，但边际调用成本低。一个简单的判断：如果日均调用超过一定量级，私有化部署的固定成本可能低于 API 的累计费用。​</p>
 <p><strong>延迟要求。</strong> 实时交互场景（如客服坐席辅助）对首 token 延迟敏感，可能需要更小/更快的模型或流式输出方案；离线批处理场景（如批量生成测试用例）对延迟不敏感，可以优先考虑能力更强的模型。​</p>
-<p><strong>数据合规与部署约束。</strong> 涉及客户数据、商业机密的场景，数据出域往往是硬约束。FDE 需要按环节判断：哪些调用可以走云 API，哪些必须私有化部署。​</p>
+<p><strong>数据合规与部署约束。</strong> 涉及业务数据、商业机密的场景，数据出域往往是硬约束。FDE 需要按环节判断：哪些调用可以走云 API，哪些必须私有化部署。​</p>
 <p><strong>一条选型红线：生产系统不应赌单一模型供应商。</strong> 设计上应支持模型路由或至少双模型热备，避免供应商变更、限流或价格调整导致系统不可用。​</p>
 <p>​</p>
 <span id="slice" class="section-anchor"></span><h2 id="section-3">三、架构选型：从"最小切片"开始，而非从"目标架构"开始​</h2>
@@ -85,7 +85,7 @@
 <p>技术方案阶段的全部判断，可以压缩成三句话：<strong>机制选最轻的够用者，模型让评估集当裁判，架构从最小切片长出来。</strong>​</p>
 <p>Agent 不是错，错的是把 Agent 当默认答案；目标架构不是错，错的是第一天就按图施工。FDE 在技术上的克制，恰恰是项目最大的加速器——因为省下来的复杂度，都会变成后面评估和交付的速度。​</p>
 </div>
-      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/claude-code-harness/">拆解 Claude Code 的 harness 设计</a></li><li><a href="/notes/codex-harness/">拆解 Codex 的 harness 设计</a></li><li><a href="/notes/deepseek-harness/">拆解 DeepSeek Harness 的设计</a></li><li><a href="/notes/llm-inference-optimization/">大模型推理优化：6 种核心技术</a></li><li><a href="/notes/fde-workbench/">FDE 工作台搭建实战</a></li><li><a href="/notes/vibe-coding-project/">从零搭建可运行的 AI 项目</a></li><li><a href="/notes/legacy-systems/">理解客户现有系统</a></li><li><a href="/notes/agent-platform/">手脑分离与边界治理</a></li></ul></section>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/claude-code-harness/">拆解 Claude Code 的 harness 设计</a></li><li><a href="/notes/codex-harness/">拆解 Codex 的 harness 设计</a></li><li><a href="/notes/deepseek-harness/">拆解 DeepSeek Harness 的设计</a></li><li><a href="/notes/llm-inference-optimization/">大模型推理优化：6 种核心技术</a></li><li><a href="/notes/fde-workbench/">FDE 工作台搭建实战</a></li><li><a href="/notes/vibe-coding-project/">从零搭建可运行的 AI 项目</a></li><li><a href="/notes/legacy-systems/">理解现有业务系统</a></li><li><a href="/notes/agent-platform/">手脑分离与边界治理</a></li></ul></section>
     </article>
   </div>
 </main>

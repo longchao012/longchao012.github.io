@@ -1,4 +1,4 @@
-"""Import the published Feishu sources without rewriting their article text."""
+"""Import published Feishu articles with the site’s editorial conventions."""
 from base64 import b64decode
 from hashlib import sha256
 from html import escape
@@ -8,6 +8,8 @@ from pathlib import Path, PurePosixPath
 import re
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
+
+from article_editorial import edit_article_text
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
@@ -99,6 +101,7 @@ class Article(HTMLParser):
         self.read_asset = read_asset
         self.section_level = section_level
         self.document_title = False
+        self.code_depth = 0
         self.in_body = False
         self.skip = None
         self.heading = None
@@ -125,6 +128,8 @@ class Article(HTMLParser):
         if tag in SKIP:
             self.skip = tag
             return
+        if tag in {"pre", "code"}:
+            self.code_depth += 1
         source_tag = tag
         tag = self.display_tag(tag)
         if source_tag == "h1" and not self.title:
@@ -175,6 +180,8 @@ class Article(HTMLParser):
             return
         if not self.in_body or self.skip:
             return
+        if tag in {"pre", "code"}:
+            self.code_depth -= 1
         if self.heading == tag:
             title = "".join(self.heading_text).strip()
             self.heading = None
@@ -189,10 +196,12 @@ class Article(HTMLParser):
 
     def handle_data(self, data):
         if self.title_tag:
-            self.title_text.append(data)
+            self.title_text.append(edit_article_text(data))
         if not self.in_body or self.skip:
             return
         data = PRIVATE_ATTACHMENT_URL.sub("附件需原访问权限", data)
+        if not self.code_depth:
+            data = edit_article_text(data)
         if self.slug == "discovery" and data.strip() == IMAGE_PLACEHOLDER:
             return
         if self.heading:
@@ -213,7 +222,7 @@ class Article(HTMLParser):
         dest = ASSETS / f"{self.slug}-{digest}.{extension}"
         dest.write_bytes(bitmap)
         url = "/assets/original/" + dest.name
-        alt = attrs.get("alt", "")
+        alt = edit_article_text(attrs.get("alt", ""))
         if self.slug == "discovery" and alt.strip() == IMAGE_PLACEHOLDER:
             alt = ""
         image = attributes({"src": url, "alt": alt, "width": width, "height": height, "loading": "lazy"})
@@ -222,7 +231,8 @@ class Article(HTMLParser):
 
     @property
     def display_title(self):
-        return self.title or "".join(self.title_text).removesuffix(" - 飞书云文档").strip()
+        title = self.title or "".join(self.title_text).removesuffix(" - 飞书云文档").strip()
+        return re.sub(r"^\s*[0-9]\ufe0f?\u20e3\s*", "", title)
 
 
 def resolve_asset(document, ref):

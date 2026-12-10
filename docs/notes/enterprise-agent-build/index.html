@@ -12,7 +12,7 @@
   <meta property="og:url" content="https://jczai.com/notes/enterprise-agent-build/">
   <link rel="canonical" href="https://jczai.com/notes/enterprise-agent-build/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=11">
+  <link rel="stylesheet" href="/assets/site.css?v=12">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -38,8 +38,8 @@
       <div class="original-content"><h2 id="section-1">第一部分：先定义一个能落地的AI项目​</h2>
 <blockquote><p>​我想做一个长期系列：不用“先把所有知识学完”的方式，而是从一个真实企业项目开始，让产品、设计、技术、Agent、评测和商业化问题在项目里依次出现。​​</p></blockquote>
 <a class="original-image" href="/assets/original/enterprise-agent-build-eb7f9e9f65b3b69a.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-eb7f9e9f65b3b69a.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
-<h3>第一个项目是“企业售后工单 AI 工作台”。​</h3>
-<p>一线客服打开工单后，AI 帮他识别问题类型、检索企业知识、只读查询订单并起草回复。最终发给客户的内容仍由人工确认，退款、改单等高风险动作不会自动执行。​</p>
+<h3>本案例是“企业售后工单 AI 工作台”。​</h3>
+<p>一线客服打开工单后，AI 帮他识别问题类型、检索企业知识、只读查询订单并起草回复。最终发给业务提问者的内容仍由人工确认，退款、改单等高风险动作不会自动执行。​</p>
 <h5><strong>🔍 为什么不是再做一个聊天框</strong>​</h5>
 <ul><li>•一个普通聊天 Demo，只要能输入问题并返回答案，看起来就已经成立。​</li></ul>
 <ul><li>•企业工作流还要回答更多问题：当前用户能看哪些数据？回答依据来自哪份企业文档？模型是否调用了订单工具？工具失败后怎么办？谁确认最终结果？一次错误能否被找到并复现？​</li></ul>
@@ -75,7 +75,7 @@
 <p>如果不写这些排除项，AI 会自然地把“合理功能”继续补齐，最后得到一个什么都包含、什么都没验证的项目。​</p>
 <h3>一页说明里也要写成功标准​</h3>
 <p>我们给演示项目设置了四个模拟目标：工单分类准确率不低于 85%，需要知识依据的回答引用覆盖率不低于 90%，高风险动作人工确认触发率达到 100%，固定评测可以重复运行。​</p>
-<p>这些数字只用于演示和版本比较，不代表真实企业的生产承诺。所有客户、订单和知识数据也都是合成数据。​</p>
+<p>这些数字只用于演示和版本比较，不代表真实企业的生产承诺。所有业务对象、订单和知识数据也都是合成数据。​</p>
 <h3>可以直接复用的提问方式​</h3>
 <pre><code>代码块​Markdown我要定义一个行业 AI 项目。先不要展开成完整 PRD，也不要推荐技术栈。​请根据以下信息检查缺失和矛盾：​1. 目标用户与使用场景​2. 当前业务问题​3. AI 可以完成的任务​4. 必须由人工决定的任务​5. 第一版必须交付​6. 明确不做​7. 如何验证产品价值​</code></pre>
 <p>一页产品说明不是为了把想法包装得完整。它是后续 PRD、原型、技术选型和开发共同读取的第一份上下文。​</p>
@@ -123,13 +123,13 @@
 <h3>七个页面对应七个任务​</h3>
 <p><strong>P01 </strong><strong><u>产品介绍和 Demo 入口</u></strong><strong>。</strong>它要在十秒内说明产品是什么、解决什么问题、下一步点哪里，并持续展示“合成数据、非生产环境”。试用申请只验证意向，不接真实销售系统。​</p>
 <p><strong>P02 </strong><strong><u>登录与角色入口</u></strong><strong>。</strong>使用一线客服、客服主管和系统管理员三个预置账号，不开放注册和找回密码。需要覆盖错误凭证、停用账号和无权限访问。​</p>
-<p><strong>P03 </strong><strong><u>工单列表</u></strong><strong>。</strong>最低字段包括工单号、主题、客户、类别、优先级、状态、负责人和更新时间。搜索、筛选、排序、分页，以及返回列表后恢复筛选和滚动位置都属于任务。​</p>
-<p><strong>P04 </strong><strong><u>核心工单详情</u></strong><strong>。</strong>客服要同时看到客户与订单上下文、会话、AI 状态、知识来源、工具结果、风险和最终回复。AI 建议不能直接发送，要经过插入、编辑和确认。​</p>
+<p><strong>P03 </strong><strong><u>工单列表</u></strong><strong>。</strong>最低字段包括工单号、主题、业务对象、类别、优先级、状态、负责人和更新时间。搜索、筛选、排序、分页，以及返回列表后恢复筛选和滚动位置都属于任务。​</p>
+<p><strong>P04 </strong><strong><u>核心工单详情</u></strong><strong>。</strong>客服要同时看到业务对象与订单上下文、会话、AI 状态、知识来源、工具结果、风险和最终回复。AI 建议不能直接发送，要经过插入、编辑和确认。​</p>
 <p><strong>P05 </strong><strong><u>企业知识库</u></strong><strong>。</strong>管理员不仅上传文件，还要看到版本、处理状态、片段数量和更新时间，并运行检索测试，确认文档真的可以被找到和引用。​</p>
 <p><strong>P06 </strong><strong><u>固定评测</u></strong><strong>。</strong>使用同一组业务与安全案例比较模型、提示词和知识版本。页面不能只给总分，还要能打开失败案例，定位分类、引用、安全或工具恢复问题。​</p>
 <p><strong>P07 </strong><strong><u>管理与审计</u></strong><strong>。</strong>这里查看预置账号、环境状态和关键日志。日志需要回答谁、何时、执行了什么、影响哪个对象、结果怎样，同时隐藏敏感字段。​</p>
 <h3>先画主路径，再补状态​</h3>
-<aside>⭕ <p>一线客服的主路径是：登录 → 找到高优先级工单 → 阅读客户上下文 → 查看 AI 找到的依据 → 编辑建议回复 → 人工确认保存。​</p></aside>
+<aside>⭕ <p>一线客服的主路径是：登录 → 找到高优先级工单 → 阅读业务上下文 → 查看 AI 找到的依据 → 编辑建议回复 → 人工确认保存。​</p></aside>
 <p>💡 页面跳转也提前确定：P01 的只读 Demo 进入 P03；不同角色登录后进入 P03、P06 或 P05；P03 打开 TK-20260719-028 进入 P04 READY；P04 确认保存后进入 COMPLETED；P06 点击失败案例打开详情；P07 点击日志打开脱敏详情。​</p>
 <p>主路径确定后，再为每个节点补状态。​</p>
 <p>工单列表要区分“系统没有数据”和“当前筛选无匹配”；知识库要覆盖可用、处理中、已停用和处理失败；详情页要覆盖缺信息、检索无命中、工具失败、转人工和保存冲突；无权限页面不能先显示敏感内容再弹提示。​</p>
@@ -146,7 +146,7 @@
 <ul><li>•订单工具失败时重试、降级或人工处理；​</li></ul>
 <ul><li>•高风险回复保存前二次确认；​</li></ul>
 <ul><li>•并发冲突时比较版本，不能覆盖新数据；​</li></ul>
-<ul><li>•审计详情隐藏密钥与完整客户信息。​</li></ul>
+<ul><li>•审计详情隐藏密钥与完整业务对象信息。​</li></ul>
 <p>只有这些状态可以点击，原型才真正成为后续开发和测试的输入。​</p>
 <h3>可以直接交给 AI 的页面拆分指令​</h3>
 <pre><code>代码块​Markdown读取已经确认的一页产品说明和轻量 PRD。先不要设计视觉。​​请从“角色—任务—入口—信息—动作—状态—出口”拆分页面。​每个页面输出：主要角色、核心任务、最低字段、唯一主操作、次操作、危险操作、正常状态、空状态、失败状态、无权限状态、跳转目标和验收条件。​​如果某个页面只是在展示一个 AI 能力，却不对应用户任务，请合并或删除。​不得新增 PRD 之外的角色、支付、真实退款、自由注册和多 Agent 功能。​</code></pre>
@@ -184,11 +184,11 @@
 <a class="original-image" href="/assets/original/enterprise-agent-build-6a9848a255ab9515.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-6a9848a255ab9515.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
 <a class="original-image" href="/assets/original/enterprise-agent-build-9e79fc853a5f615c.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-9e79fc853a5f615c.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
 <a class="original-image" href="/assets/original/enterprise-agent-build-c1c4e95a353b4b5f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-c1c4e95a353b4b5f.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
-<aside>⭕ <p>第二轮比较页面主轴：A1 会话主轴、A2 工单主轴、A3 审阅主轴。选择 A1，因为理解客户问题和形成回复仍是核心任务。​</p></aside>
+<aside>⭕ <p>第二轮比较页面主轴：A1 会话主轴、A2 工单主轴、A3 审阅主轴。选择 A1，因为理解业务问题和形成回复仍是核心任务。​</p></aside>
 <a class="original-image" href="/assets/original/enterprise-agent-build-8bd1115ef02a94e5.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-8bd1115ef02a94e5.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
 <a class="original-image" href="/assets/original/enterprise-agent-build-0f6bba902977950e.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-0f6bba902977950e.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
 <a class="original-image" href="/assets/original/enterprise-agent-build-ae1647475f62ba1d.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-ae1647475f62ba1d.png" alt="飞书文档 - 图片" width="680" height="383" loading="lazy"></a>
-<aside>⭕ <p>第三轮比较消息表达：M1 工单日志、M2 对话气泡、M3 混合审阅。选择 M2，客户在左、客服在右、系统事件居中。​</p></aside>
+<aside>⭕ <p>第三轮比较消息表达：M1 工单日志、M2 对话气泡、M3 混合审阅。选择 M2，业务提问者在左、客服在右、系统事件居中。​</p></aside>
 <aside>⭕ <p>第四轮比较人工审阅：R1 一键插入、R2 对比审阅、R3 内联建议。第一版选择 R1，因为 AI 原稿与人工最终结果的边界最清楚。​</p></aside>
 <p>所有候选使用同一条工单、同一系统状态、同一视口和同样的数据量。每轮保存全部截图，最终文件名增加“已选择”，不能只保留胜出方案。​</p>
 <h3>用业务权重比较结构​</h3>
@@ -197,7 +197,7 @@
 <h3>最后把选择写成设计契约​</h3>
 <a class="original-image" href="/assets/original/enterprise-agent-build-f239fd209173783e.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-f239fd209173783e.png" alt="飞书文档 - 图片" width="1200" height="675" loading="lazy"></a>
 <p>冻结组合是：A 企业紧凑 × A1 会话主轴 × M2 对话气泡 × R1 一键插入。​</p>
-<ul><li>•桌面三栏比例固定为业务上下文 22%、会话与回复 50%、AI 证据与控制 28%。左栏放队列、客户和订单，中栏放会话与最终回复，右栏放 AI 状态、来源、工具、建议和风险。1080px 以下变两列，760px 以下变单列，但不能删除来源、风险和人工确认。​</li></ul>
+<ul><li>•桌面三栏比例固定为业务上下文 22%、会话与回复 50%、AI 证据与控制 28%。左栏放队列、业务对象和订单，中栏放会话与最终回复，右栏放 AI 状态、来源、工具、建议和风险。1080px 以下变两列，760px 以下变单列，但不能删除来源、风险和人工确认。​</li></ul>
 <ul><li>•视觉使用冷灰背景、白色内容区和 1px 分隔线，正文以 11～12px 为主，圆角以 5px 为基准。禁止装饰插画、大面积渐变、玻璃拟态和营销式阴影。​</li></ul>
 <ul><li>•AI 每次开始新页面前先读取契约，列出相关规则和冲突；完成后报告遵守项、例外和未覆盖状态。任何会改变业务或责任边界的例外，都要等待人工确认。​</li></ul>
 <p>​</p>
@@ -324,7 +324,7 @@
 <h3>先写一份总任务书，冻结第一版终点​</h3>
 <p>第一版的终点不是“七个页面都能打开”，而是一条完整业务闭环：​</p>
 <pre><code>代码块​Plain Text登录​</code></pre>
-<p>这条链路只使用合成数据，可以公开演示，但不连接真实客户、支付、退款、改单或消息渠道。​</p>
+<p>这条链路只使用合成数据，可以公开演示，但不连接真实业务用户、支付、退款、改单或消息渠道。​</p>
 <p>总任务书同时冻结两类边界。​</p>
 <p>第一版要做：预置角色、七个页面、AI 分类与引用、人工确认、异常状态、审计和固定评测。​</p>
 <p>第一版不做：自由注册、计费、复杂多租户、移动 App、真实外发和复杂多 Agent。​</p>
@@ -439,7 +439,7 @@
 <p>我们生成了 14 份合成企业文档、15 个版本和 56 个片段，内容包括：​</p>
 <ul><li>•退换货和保修政策；物流异常、错发漏发和配件处理；​</li></ul>
 <ul><li>•电子发票与优惠赠品规则；​</li></ul>
-<ul><li>•耳机、扫地机器人和投影仪故障排查；客户信息与权限边界；​</li></ul>
+<ul><li>•耳机、扫地机器人和投影仪故障排查；业务对象信息与权限边界；​</li></ul>
 <ul><li>•高风险动作与转人工规则；一份已经停用的旧政策。​</li></ul>
 <p>这些文档故意包含近义表达、相似产品、旧版本和“看起来相关但不能作为答案”的片段。因为只用标准答案做测试，很容易得到虚假的高召回率。​</p>
 <a class="original-image" href="/assets/original/enterprise-agent-build-b4afc17f3308868f.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-agent-build-b4afc17f3308868f.png" alt="飞书文档 - 图片" width="1200" height="750" loading="lazy"></a>
@@ -507,7 +507,7 @@
 <figure><a class="original-image" href="/assets/original/enterprise-agent-build-14145efece1ed02b.png" aria-label="查看原图：同一 1280px 条件下恢复冻结的三栏结构"><img src="/assets/original/enterprise-agent-build-14145efece1ed02b.png" alt="同一 1280px 条件下恢复冻结的三栏结构" width="1200" height="675" loading="lazy"></a><figcaption>附件不支持打印同一 1280px 条件下恢复冻结的三栏结构​</figcaption></figure>
 <p>不会前端，不等于只能说“感觉怪怪的”。只要能说清场景、现象、影响和期望，AI 就能把它转换成技术问题。​</p>
 <h3>字体和按钮比例也属于验收​</h3>
-<p>这一轮发现正文大量使用 8～11px，而按钮接近 14px。结果是操作入口很抢眼，真正需要阅读的客户消息、知识来源和风险说明反而显得弱。​</p>
+<p>这一轮发现正文大量使用 8～11px，而按钮接近 14px。结果是操作入口很抢眼，真正需要阅读的业务消息、知识来源和风险说明反而显得弱。​</p>
 <p>修复时没有简单把所有文字放大，而是重新建立层级：正文负责持续阅读，标题和关键结论负责定位，辅助信息可以更小；按钮字号不应该压过业务内容。​</p>
 <p>这类问题不会让自动测试失败，却会让使用者更容易漏看证据和风险。在企业 AI 工作台里，它不是纯审美问题，而是<strong>信息优先级问题</strong>。​</p>
 <h3>横向溢出不能只把 <code>overflow: hidden</code> 加上去​</h3>
@@ -550,14 +550,14 @@
 <p>L0 适合开发验收、录课、面试和现场演示。应用、数据库和依赖在本机或 Docker 中，优点是完全可控、不需要云账号，也不会产生持续费用。​</p>
 <p>限制同样明确：电脑关机后不能访问，不适合外部真实用户，也没有线上 SLA。​</p>
 <figure><a class="original-image" href="/assets/original/enterprise-agent-build-dfb5eaa15d2f3188.png" aria-label="查看原图：本地 production build 的登录页面"><img src="/assets/original/enterprise-agent-build-dfb5eaa15d2f3188.png" alt="本地 production build 的登录页面" width="978" height="1009" loading="lazy"></a><figcaption>附件不支持打印本地 production build 的登录页面​</figcaption></figure>
-<p>当前项目选择 L0，因为第一版目标是课程和完整项目证明，不连接真实客户，也没有持续在线承诺。​</p>
+<p>当前项目选择 L0，因为第一版目标是课程和完整项目证明，不连接真实业务用户，也没有持续在线承诺。​</p>
 <h3>L1：免费云 Demo​</h3>
 <p>L1 可以组合免费前端托管、可休眠的免费 Node API、免费 PostgreSQL 和按量模型 API，适合作品集、小流量体验和合成数据演示。​</p>
 <p>但必须接受：冷启动、休眠、构建或请求额度、数据库容量、数据暂停、没有 SLA，以及免费计划规则随时可能变化。​</p>
 <p>还要逐项验证商业使用条件。有的平台免费计划只适合个人或非商业用途。“免费能部署”不代表“免费能经营”。​</p>
 <p>如果选择 L1，页面应该明确告诉访问者这是演示环境，并设置只读访客、模型调用限流、每日预算、合成数据重置和紧急关闭开关。​</p>
 <h3>L2：托管商业版​</h3>
-<p>当系统开始服务真实客户，免费 Demo 就不够了。​</p>
+<p>当系统开始服务真实业务用户，免费 Demo 就不够了。​</p>
 <p>L2 通常采用付费托管前端/API、托管 PostgreSQL、对象存储、独立 Worker、错误追踪和告警。至少需要测试与生产环境隔离、每日备份、连接池、预算告警和上一版本回滚。​</p>
 <p>这一层开始解决的不是“别人能不能打开”，而是“小团队能不能持续经营”。​</p>
 <h3> L3：企业公有云​</h3>
@@ -590,7 +590,7 @@
 <h3>为什么第一版停在 L0​</h3>
 <figure><a class="original-image" href="/assets/original/enterprise-agent-build-952342f7b8cbdf1f.png" aria-label="查看原图：本地生产模式已经完成 AI 建议、人工确认和保存闭环"><img src="/assets/original/enterprise-agent-build-952342f7b8cbdf1f.png" alt="本地生产模式已经完成 AI 建议、人工确认和保存闭环" width="1177" height="1009" loading="lazy"></a><figcaption>附件不支持打印本地生产模式已经完成 AI 建议、人工确认和保存闭环​</figcaption></figure>
 <p>当前项目已经证明：产品、数据、权限、RAG、真实模型、人工确认、固定评测和审计可以形成完整闭环。​</p>
-<p>它尚未证明：云平台兼容性、线上备份恢复、告警和值班、SLA、企业 SSO、私有网络和真实客户数据治理。​</p>
+<p>它尚未证明：云平台兼容性、线上备份恢复、告警和值班、SLA、企业 SSO、私有网络和真实业务数据治理。​</p>
 <p>因此最准确的发布等级是：已验证的 L0 本地 Demo，不是公网生产上线。​</p>
 <p>AI 时代一个很重要的能力，是拒绝夸大完成状态。没有证据的能力写“待验证”，没有承担的责任就不要用“企业生产”包装。​</p>
 <p>可以直接交给 AI 的部署任务：​</p>
@@ -602,7 +602,7 @@
 <p>你现在手里的 AI 项目，更接近 L0 本地 Demo、L1 免费云 Demo，还是已经进入真实生产环境？评论区留一个等级。下一篇《从一页产品说明到企业级 Agent，完整复盘》，我会把这条能够复用到其他行业的完整路径重新串起来。​</p>
 <p>AI 可以完成大量 vibe coding 工作，但部署、上线、稳定性、成本与真实用户问题，仍需要人承担决策和责任。​</p>
 </div>
-      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/ai-digital-workforce/">企业 AI 数字员工系统</a></li><li><a href="/notes/customer-support-agent/">企业智能客服 Agent</a></li><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/product-knowledge-navigation/">AI 产品经理知识库导航系统</a></li><li><a href="/notes/portfolio-site-demo/">AI 产品经理个人作品集网站 Demo</a></li></ul></section>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/ai-digital-workforce/">企业 AI 数字员工系统</a></li><li><a href="/notes/customer-support-agent/">企业内部业务支持 Agent</a></li><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/product-knowledge-navigation/">AI 产品经理知识库导航系统</a></li><li><a href="/notes/portfolio-site-demo/">AI 产品经理个人作品集网站 Demo</a></li></ul></section>
     </article>
   </div>
 </main>
