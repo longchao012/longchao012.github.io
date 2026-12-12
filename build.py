@@ -55,7 +55,7 @@ NOTES = (
     Note("rpa-rollout", "企业 RPA 如何从试点走到规模化部署", "从第一个试点走向跨部门运行，梳理流程优先级、监控和交接。", "rpa"),
     Note("ai-digital-workforce", "企业 AI 数字员工系统", "Multi-Agent 办公自动化平台的场景设计、角色分工与关键实现。", "projects"),
     Note("customer-support-agent", "企业内部业务支持 Agent", "基于 RAG 与 Function Calling 的内部业务支持系统，包括检索、工具调用和开发实践。", "projects"),
-    Note("rag-project-retrospective", "从 0 到 1 搭建企业级 RAG 知识库项目", "从场景筛选、数据清洗和 Demo 返工，到检索重做、评估、上线与交接。", "retrieval"),
+    Note("rag-project-retrospective", "从 0 到 1 搭建企业级 RAG 知识库项目", "从一句“E4 亮了”看企业知识库如何接入售后工单。重构系统架构、调整 AI 模型后，工单处理时间缩短至 10 秒内。", "retrieval"),
     Note("rag-eight-architectures", "RAG 实战：一文拆解 8 种 RAG 架构", "对照 Naive、Corrective、Agentic、Graph 等八种检索增强架构。", "retrieval"),
     Note("vector-knowledge-base", "搭建向量知识库", "从 Embedding API、数据处理到向量数据库，附原文的完整代码示例。", "retrieval"),
     Note("rag-product-design", "AI 产品经理实战：设计可扩展的企业级 RAG 系统", "把 RAG 的工程模块、选型约束和排查思路转成项目方案和交付清单。", "retrieval"),
