@@ -109,7 +109,7 @@ def page(title, description, url, content):
   <header class="header"><div class="shell header-inner">
     <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
     <nav aria-label="主导航">
-      <a class="nav-practice" href="/#practice">工程实践</a>
+      <a class="nav-practice" href="/#practice">项目实践</a>
       <a href="/#notes">技术笔记</a>
       <a href="/lab/">实验室</a>
       <a href="{SIMULATOR}">沟通模拟器</a>
@@ -228,7 +228,7 @@ def homepage():
     </section>
   </div>
   <section id="practice" class="practice shell">
-    <div class="section-head"><h2>工程实践</h2><a class="text-link" href="/lab/">进入交互实验室 →</a></div>
+    <div class="section-head"><h2>项目实践</h2><a class="text-link" href="/lab/">进入交互实验室 →</a></div>
     <div class="case-grid">{practice_cards()}</div>
   </section>
   <section id="notes" class="notes shell" aria-labelledby="notes-title">
