@@ -1,0 +1,193 @@
+<h1>浏览器自动化定位实战：Shadow DOM 与 iframe</h1>
+<p>报表页上明明有“导出”按钮，脚本却一直等到超时。先分清按钮属于哪一层文档，再检查它是否已渲染、可见且能接收点击。下面把这条排查路径拆成可单独验证的步骤。</p>
+<h2>典型问题与场景</h2>
+<ul>
+<li>Shadow DOM 组件：自定义控件把真实节点藏在 shadow root 下，传统 XPath 失效；</li>
+<li>多 iframe：登录后跳转到业务子系统，操作目标位于内嵌 iframe；</li>
+<li>虚拟列表/懒加载：元素需滚动后才渲染，固定选择器找不到；</li>
+<li>动态类名/测试不友好：class 带 hash，每次构建都变；</li>
+<li>偶发遮罩与提示气泡：点击被遮挡，或短暂 toast 抢焦点。</li>
+</ul>
+<h2>总体思路</h2>
+<ul>
+<li>语义优先：优先使用可读、稳定的语义定位（role/name/label/placeholder），其次才是 CSS；</li>
+<li>域内分层：先定位“域”（frame、对话框、特定容器），再在域内定位元素；</li>
+<li>阶段性等待：把“页面可交互”定义成多条件（元素可见且可点击、无遮罩、网络空闲或关键接口完成）；</li>
+<li>回退与重试：多策略候选 + 退避重试 + 快速失败，记录原因；</li>
+<li>可观测性：每一步的等待条件、耗时、候选尝试次数都要打点。</li>
+</ul>
+<h2>关键技巧</h2>
+<ol>
+<li>Shadow DOM</li>
+</ol>
+<ul>
+<li>Playwright 的 locator 默认能穿透开放的 shadow root，善用 get_by_role/get_by_label 与 data-testid。</li>
+<li>若必须 CSS：优先 data-testid 等稳定属性；避免依赖动态 class。</li>
+</ul>
+<ol start="2">
+<li>iframe</li>
+</ol>
+<ul>
+<li>用 frame_locator 明确“在哪个 frame 里操作”，减少全局 selector 污染与歧义；</li>
+<li>先等 frame 可用，再在 frame 内等待目标元素可交互。</li>
+</ul>
+<ol start="3">
+<li>虚拟列表/懒加载</li>
+</ol>
+<ul>
+<li>先定位滚动容器，增量滚动并在每次滚动后查找目标；</li>
+<li>设上限步数与总时限，观测命中率与平均滚动步数。</li>
+</ul>
+<ol start="4">
+<li>遮罩/弹窗</li>
+</ol>
+<ul>
+<li>操作前检查是否存在遮罩层（如 [role=&quot;dialog&quot;], .modal-mask），必要时先关闭或等待消失；</li>
+<li>对于“操作成功”toast，要么屏蔽点击区域，要么延迟点击。</li>
+</ul>
+<h2>可复用的 Python 代码骨架（Playwright）</h2>
+<p>下面用本地页面验证定位。点击重试限于可重复执行的动作。提交、付款等写操作超时后，先按业务单号查询处理结果。</p>
+<pre><code class="language-python"># 安装：pip install playwright &amp;&amp; playwright install
+from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+import time
+from typing import Optional, List
+
+DEFAULT_TIMEOUT = 8000
+
+class RPAWait:
+    @staticmethod
+    def wait_interactable(locator, timeout=DEFAULT_TIMEOUT):
+        locator.wait_for(state=&quot;visible&quot;, timeout=timeout)
+        locator.wait_for(state=&quot;attached&quot;, timeout=timeout)
+        # Playwright 无内置 clickable，常见做法：确保不被遮挡
+        box = locator.bounding_box()
+        if not box:
+            raise PWTimeout(&quot;element has no bounding box (potentially offscreen)&quot;)
+        return locator
+
+class LocatorToolkit:
+    def __init__(self, page):
+        self.page = page
+
+    def domain(self, frame_selector: Optional[str] = None, dialog_selector: Optional[str] = None):
+        base = self.page
+        if frame_selector:
+            base = base.frame_locator(frame_selector)
+        if dialog_selector:
+            base = base.locator(dialog_selector)
+        return base
+
+    def candidates(self, base, *, role: Optional[str] = None, name: Optional[str] = None,
+                   text: Optional[str] = None, css: Optional[str] = None) -&gt; List:
+        cands = []
+        if role and name:
+            cands.append(base.get_by_role(role=role, name=name))
+        if text:
+            cands.append(base.get_by_text(text))
+        if css:
+            cands.append(base.locator(css))
+        return cands
+
+    def robust_click(self, *, frame: Optional[str] = None, dialog: Optional[str] = None,
+                     role: Optional[str] = None, name: Optional[str] = None,
+                     text: Optional[str] = None, css: Optional[str] = None,
+                     timeout: int = DEFAULT_TIMEOUT, retries: int = 2):
+        base = self.domain(frame, dialog)
+        cands = self.candidates(base, role=role, name=name, text=text, css=css)
+        last_err = None
+        for attempt in range(retries + 1):
+            for loc in cands:
+                try:
+                    RPAWait.wait_interactable(loc, timeout=min(2000, timeout))
+                    loc.scroll_into_view_if_needed()
+                    loc.click(timeout=min(2000, timeout))
+                    return True
+                except Exception as e:
+                    last_err = e
+            # 回退：轻等/刷新候选
+            time.sleep(min(0.4 * (attempt + 1), 1.5))
+        raise last_err or RuntimeError(&quot;robust_click failed: no candidates&quot;)
+
+    def find_in_virtual_list(self, *, container_css: str, item_text: str, max_steps: int = 20):
+        container = self.page.locator(container_css)
+        RPAWait.wait_interactable(container)
+        for i in range(max_steps):
+            item = container.get_by_text(item_text)
+            if item.count() &gt; 0:
+                return item.first
+            # 增量滚动
+            container.evaluate(&quot;el =&gt; el.scrollBy(0, el.clientHeight * 0.8)&quot;)
+            time.sleep(0.1)
+        raise PWTimeout(f&quot;item &#39;{item_text}&#39; not found in virtual list&quot;)
+
+# 示例使用
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=False)
+    page = browser.new_page()
+    page.set_default_timeout(DEFAULT_TIMEOUT)
+
+    page.set_content(&quot;&quot;&quot;
+        &lt;iframe id="biz-frame" srcdoc="&lt;button&gt;预览&lt;/button&gt;"&gt;&lt;/iframe&gt;
+        &lt;div id="search"&gt;&lt;/div&gt;
+        &lt;div class="virtual-list"&gt;&lt;button&gt;目标项&lt;/button&gt;&lt;/div&gt;
+        &lt;script&gt;
+          document.querySelector('#search').attachShadow({mode:'open'}).innerHTML =
+            '&lt;input placeholder="请输入关键字"&gt;';
+        &lt;/script&gt;
+    &quot;&quot;&quot;)
+    kit = LocatorToolkit(page)
+
+    # 1) iframe 内点击“预览”按钮（优先 role/name，回退 css）
+    kit.robust_click(frame=&#39;iframe#biz-frame&#39;, role=&#39;button&#39;, name=&#39;预览&#39;, css=&#39;button&#39;)
+
+    # 2) Shadow DOM 下的输入（Playwright 默认可穿透，优先 label/placeholder）
+    base = kit.domain()
+    base.get_by_placeholder(&quot;请输入关键字&quot;).fill(&quot;RPA 测试&quot;)
+
+    # 3) 虚拟列表中选择目标项并点击
+    target = kit.find_in_virtual_list(container_css=&#39;.virtual-list&#39;, item_text=&#39;目标项&#39;)
+    target.click()
+
+    browser.close()
+</code></pre>
+<p>说明：</p>
+<ul>
+<li>robust_click 提供“多候选 + 退避重试 + 视区滚动 + 域内定位”；</li>
+<li>frame_locator 明确域边界；</li>
+<li>find_in_virtual_list 在受控步数内增量滚动，避免无穷等待。</li>
+</ul>
+<h2>调试清单与指标</h2>
+<ul>
+<li>定位稳定性<ul>
+<li>选择器来源：优先 role/label/placeholder/data-testid，避免动态 class；</li>
+<li>命中率：记录候选尝试次数，命中分布；</li>
+</ul>
+</li>
+<li>等待与时序<ul>
+<li>关键接口/渲染完成前的早点击比例；</li>
+<li>遮罩/对话框存在时点击失败次数；</li>
+</ul>
+</li>
+<li>iframe/域管理<ul>
+<li>目标 frame 解析耗时、错误 frame 操作次数；</li>
+</ul>
+</li>
+<li>虚拟列表<ul>
+<li>平均滚动步数、未命中比例、最大滚动深度；</li>
+</ul>
+</li>
+<li>稳定性回归<ul>
+<li>夜间回归用例覆盖“慢网/慢端/随机遮罩”，对比 P95 点击成功率与总耗时。</li>
+</ul>
+</li>
+</ul>
+<h2>常见坑与规避</h2>
+<ul>
+<li>直接全局 CSS/XPath：在多 iframe/Shadow DOM 环境极易误命中；</li>
+<li>只等可见：可见不等于可交互，需确保未被遮挡并可点击；</li>
+<li>忽略容器滚动：虚拟列表必须驱动滚动器，而非 window.scroll；</li>
+<li>缺乏回退：单一选择器极脆弱，至少准备 2-3 个候选策略；</li>
+<li>无打点：没有指标就无法解释“偶发失败”。</li>
+</ul>
+<h2>总结</h2>
+<p>浏览器端的 RPA 稳定性，不只是“找得到元素”，而是“在正确的域找到可交互的元素，并在时序波动下可靠完成动作”。把语义定位放在第一位，配合域内分层、阶段性等待与回退重试，再辅以虚拟列表滚动和遮罩处理，才能把脚本稳定性从“看脸”拉到可观测、可调优、可复现的工程水位。上面的 Playwright 骨架可以按实际页面结构调整，然后逐步打点、收敛和优化。</p>

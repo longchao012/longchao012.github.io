@@ -1,0 +1,83 @@
+<h1>一闪而过的弹窗，RPA 怎样可靠接住？</h1>
+<p>同一台机器、同一套流程，有时等不到弹窗，有时又点了两次。复盘这类问题时，我会先还原窗口创建、销毁、重建的时间线，再核对每次点击实际落在哪个窗口。</p>
+<h2>问题现象与影响</h2>
+<ul>
+<li>偶发失败：弹窗未被点击导致阻塞；极端时弹窗消失后脚本误点背景窗口；</li>
+<li>难以复现：本地单机 100% 通过，CI/VDI/RDP 环境 5%~20% 随机失败；</li>
+<li>日志特征：窗口标题/类名记录不稳定；控件树快照前后不一致；</li>
+<li>业务影响：审批/报送类流程偶发中断，需要人工介入恢复。</li>
+</ul>
+<h2>复现与排查路径</h2>
+<ol>
+<li>收集环境指纹：<ul>
+<li>记录失败发生时的显示缩放、RDP 连接状态、前后台焦点、TopMost 窗口；</li>
+<li>日志里打印“窗口标题/类名/句柄/可见性/Z 序”；</li>
+</ul>
+</li>
+<li>缩小范围：<ul>
+<li>用屏幕录像 + 高频截图（100ms 间隔）确认弹窗生命周期；</li>
+<li>把关键交互点前后的“控件树”抓取对比，确认是否重建窗口；</li>
+</ul>
+</li>
+<li>关键假设验证：<ul>
+<li>弹窗是系统级（TaskDialog/MessageBox）还是应用自绘；</li>
+<li>句柄是否跨步骤变化（窗口重建）；</li>
+<li>失败是否集中在窗口切前台/丢焦点时刻。</li>
+</ul>
+</li>
+</ol>
+<h2>根因拆解</h2>
+<ul>
+<li>短生命周期弹窗：闪现时间极短，轮询不及时就错过；</li>
+<li>句柄漂移：应用在状态切换时销毁/重建窗口，句柄变化导致已保存的引用失效；</li>
+<li>焦点与 Z 序：窗口在后台，或系统限制“强制前台”，导致发送按键/点击被吞；</li>
+<li>等待条件脆弱：等待逻辑只盯一个选择器/句柄，无法表达“出现→处理→消失”的状态机。</li>
+</ul>
+<h2>工程化方案</h2>
+<ul>
+<li>模式识别：维护弹窗特征库（标题/类名/尺寸范围/正则），支撑“侦测-拦截-确认”；</li>
+<li>事件 + 轮询：能用事件钩子则事件优先（WinEvent Hook），否则高频轮询（100-200ms）；</li>
+<li>焦点管理：先校验目标进程和前台窗口，失去焦点时停止操作；</li>
+<li>幂等处理：同一窗口在 TTL 内只处理一次，避免重复点击；</li>
+<li>观测：拦截次数、平均响应时间、漏拦截比率、句柄漂移计数都要打点；</li>
+<li>兜底：超时未处理时，暂停主流程并截图/抓取控件树，防止“硬刚推进”。</li>
+</ul>
+<h2>用 Python 观察窗口生命周期</h2>
+<p>先拿一个已知进程和一个确定的回执标题做最小实验。示例每 50 毫秒重新枚举可见窗口，能帮助复查句柄漂移。寿命比采样间隔还短的弹窗可能被漏掉，实际部署时可改用窗口事件。</p>
+<pre><code class="language-python"># 在 Windows 测试环境中安装 pywin32。示例只观察指定进程的弹窗。
+from time import monotonic, sleep
+import win32gui
+import win32process
+
+def wait_for_receipt(process_id, title, timeout=3):
+    deadline = monotonic() + timeout
+    while monotonic() &lt; deadline:
+        matches = []
+
+        def collect(hwnd, _):
+            try:
+                if not win32gui.IsWindowVisible(hwnd):
+                    return
+                _, pid = win32process.GetWindowThreadProcessId(hwnd)
+                if pid == process_id and win32gui.GetWindowText(hwnd) == title:
+                    matches.append(hwnd)
+            except win32gui.error:
+                # 窗口可能在枚举期间关闭，下一轮重新查找。
+                return
+
+        win32gui.EnumWindows(collect, None)
+        if len(matches) == 1 and win32gui.GetForegroundWindow() == matches[0]:
+            return matches[0]
+        sleep(0.05)
+    raise TimeoutError("没有观察到唯一的目标弹窗")</code></pre>
+<p>找到句柄只说明这一刻窗口存在。执行动作前还要重新核对进程、标题和目标控件。把业务单号和操作类型一起作为幂等键，在系统中确认回执后才标记完成。若前台窗口已经切换，停止并记录现场，避免向其他应用发送按键。</p>
+<h2>验证与回归清单</h2>
+<ul>
+<li>场景覆盖：本地/VDI/RDP；不同缩放与主副屏组合；</li>
+<li>指标达标：拦截成功率 ≥ 99%，漏拦截 &lt; 1%；</li>
+<li>性能评估：轮询对 CPU 占用 &lt; 2%；</li>
+<li>幂等验证：同一弹窗在 TTL 内只处理一次；</li>
+<li>失败可回溯：每次拦截记录标题/类名/句柄/响应耗时，失败时保存截图与控件树。</li>
+</ul>
+<h2>总结</h2>
+<p>短生命周期弹窗与句柄漂移是桌面 RPA 稳定性的“隐形杀手”。解决的关键是：识别模式、尽量事件化（退而求其次高频轮询）、前台焦点与安全键击、幂等去重与观测打点。把这套拦截链路工程化后，我们将这类随机失败从 10% 降到 &lt;1%，并具备充分的可回溯性与可维护性。</p>

@@ -202,7 +202,7 @@ class Article(HTMLParser):
         data = PRIVATE_ATTACHMENT_URL.sub("附件需原访问权限", data)
         if not self.code_depth:
             data = edit_article_text(data)
-        if self.slug == "discovery" and data.strip() == IMAGE_PLACEHOLDER:
+        if data.strip() == IMAGE_PLACEHOLDER:
             return
         if self.heading:
             self.heading_text.append(data)
@@ -219,12 +219,16 @@ class Article(HTMLParser):
         if not width or not height:
             raise ValueError(f"Invalid image dimensions in {self.slug}")
         digest = sha256(bitmap).hexdigest()[:16]
+        # These exports contain a clipped top edge or the same blank sheet preview.
+        if attrs.get("alt") == "Sheet" and (height == 25 or digest == "8617e027d9070bad"):
+            print(f"{self.slug}: incomplete sheet preview {digest}")
+            return '<span class="source-gap">表格预览缺失，待补充。</span>'
         dest = ASSETS / f"{self.slug}-{digest}.{extension}"
         dest.write_bytes(bitmap)
         url = "/assets/original/" + dest.name
         alt = edit_article_text(attrs.get("alt", ""))
-        if self.slug == "discovery" and alt.strip() == IMAGE_PLACEHOLDER:
-            alt = ""
+        if not alt.strip() or alt.strip() in {IMAGE_PLACEHOLDER, "Sheet"} or re.fullmatch(r"image\.\w+", alt, re.I):
+            alt = (self.sections[-1]["title"] if self.sections else self.display_title) + " · 配图"
         image = attributes({"src": url, "alt": alt, "width": width, "height": height, "loading": "lazy"})
         label = escape(f"查看原图：{alt}" if alt else "查看原图", quote=True)
         return f'<a class="original-image" href="{url}" aria-label="{label}"><img{image}></a>'
@@ -270,6 +274,46 @@ def parse_article(file, slug):
     return article
 
 
+def clean_export(article, slug):
+    body = "".join(article.parts).strip()
+
+    def code_block(match):
+        code = match[1]
+        code = re.sub(r"^代码块\u200b(?:Plain Text|JavaScript|Markdown|Python|JSON|XML)", "", code)
+        code = code.replace("\u200b", "\n").replace("\xa0", " ").replace("&lt;br/&gt;", "\n")
+        if not code.strip():
+            print(f"{slug}: empty code block in export")
+            return '<p class="source-gap">此处示例待补充。</p>'
+        return "<pre><code>" + code.strip("\n") + "</code></pre>"
+
+    body = re.sub(r"<pre>(?:<code>)?(.*?)(?:</code>)?</pre>", code_block, body, flags=re.S)
+    body = re.sub(r'(<p class="source-gap">此处示例待补充。</p>\s*)+',
+                  '<p class="source-gap">此处示例待补充。</p>\n', body)
+    body = body.replace("\u200b", "")
+    body = re.sub(r"<p>\s*</p>", "", body)
+    body = re.sub(r"<li>\s*•\s*", "<li>", body)
+    body = re.sub(r"<ol><li>(\d+)\.", r'<ol start="\1"><li>', body)
+    body = body.replace("评论区留一个等级。下一篇《从一页产品说明到企业级 Agent，完整复盘》，我会把这条能够复用到其他行业的完整路径重新串起来。", "")
+    body = re.sub(r'<div class="feishu-unsupported-block"><strong>Iframe</strong><p>企业工单管理系统.html</p>.*?</div>',
+                  '<p class="source-gap">工单系统的操作示例见下方代码。独立 HTML 附件暂未提供。</p>', body, flags=re.S)
+
+    def table(match):
+        cleaned, removed = re.subn(r"<tr>(?:<td>\s*</td>)+</tr>", "", match[0])
+        if removed:
+            print(f"{slug}: {removed} empty table rows in export")
+        if removed and "<td" not in cleaned:
+            if slug == "rag-project-retrospective":
+                return ("<p><strong>平均处理时长</strong>　基线 11 分钟，三个月后 6.1 分钟，"
+                        "一期目标为 6 分钟以内。</p>")
+            raise ValueError(f"Empty table in {slug}")
+        return cleaned
+
+    body = re.sub(r"<table>.*?</table>", table, body, flags=re.S)
+    body = re.sub(r'(?<!<div class="feishu-table-wrap">)(<table>.*?</table>)',
+                  r'<div class="feishu-table-wrap">\1</div>', body, flags=re.S)
+    return "\n".join(line.rstrip() for line in body.strip().splitlines())
+
+
 def main():
     sources = json.loads((CONTENT / "sources.json").read_text(encoding="utf-8"))
     source_root = ROOT.parent / "fde-source"
@@ -286,8 +330,10 @@ def main():
         if slug in metadata:
             raise ValueError(f"Multiple originals for {slug}")
         article = parse_article(source, slug)
-        (ORIGINAL / f"{slug}.html").write_text("".join(article.parts).strip() + "\n", encoding="utf-8")
-        metadata[slug] = {"title": article.display_title, "sections": article.sections}
+        (ORIGINAL / f"{slug}.html").write_text(clean_export(article, slug) + "\n", encoding="utf-8")
+        for section in article.sections:
+            section["title"] = section["title"].replace("\u200b", "")
+        metadata[slug] = {"title": article.display_title.replace("\u200b", ""), "sections": article.sections}
         print(f"{slug}: {len(article.sections)} sections")
     (ORIGINAL / "index.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

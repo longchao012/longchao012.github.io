@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>桌面 RPA 为什么总是点偏？高 DPI 与多屏坐标排查 · Longchao 技术笔记</title>
+  <meta name="description" content="从多屏原点、缩放比例和进程感知模式定位坐标偏移。">
+  <meta property="og:title" content="桌面 RPA 为什么总是点偏？高 DPI 与多屏坐标排查 · Longchao 技术笔记">
+  <meta property="og:description" content="从多屏原点、缩放比例和进程感知模式定位坐标偏移。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/rpa-dpi/">
+  <meta property="og:image" content="https://jczai.com/assets/covers/rpa-dpi.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://jczai.com/notes/rpa-dpi/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=15">
+  <link rel="stylesheet" href="/assets/experience.css?v=1">
+  <script src="/assets/theme.js"></script>
+  <script defer src="/assets/reader.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a class="nav-practice" href="/#practice">工程实践</a>
+      <a href="/#notes">技术笔记</a>
+      <a href="/lab/">实验室</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <div id="reading-progress" aria-hidden="true"></div>
+  <a class="back-link" href="/#notes">返回技术笔记</a>
+  <button class="text-link" id="resume" hidden>继续上次阅读</button>
+  <header class="note-header">
+    <span class="tag rpa">RPA 自动化</span>
+    <h1>桌面 RPA 为什么总是点偏？高 DPI 与多屏坐标排查</h1>
+    <p class="note-byline">Longchao</p>
+  </header>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><details open><summary>本页目录</summary><ul><li><a href="#section-1">问题现象与影响</a></li><li><a href="#section-2">复现场景与排查路径</a></li><li><a href="#section-3">根因剖析（坐标三件套）</a></li><li><a href="#section-4">工程化解决方案（优先级与策略）</a></li><li><a href="#section-5">关键代码（Python）</a></li><li><a href="#section-6">验证与回归清单</a></li><li><a href="#section-7">总结</a></li></ul></details></nav></aside>
+    <button id="toc-toggle" hidden>目录</button>
+    <article class="prose" aria-label="桌面 RPA 为什么总是点偏？高 DPI 与多屏坐标排查">
+      <div class="original-content">
+<p>在主屏上运行正常的流程，移到副屏却偏了几十个像素。先把识别框、点击坐标和显示器原点打在同一张截图上，再决定要不要换算。</p>
+<h2 id="section-1">问题现象与影响</h2>
+<ul>
+<li>现象：<ul>
+<li>在 125%/150% 缩放或多屏拼接环境下，点击偏移 10~80 像素不等；</li>
+<li>有时能点中相邻控件，导致流程误操作；</li>
+<li>远程桌面（RDP）/笔记本扩展屏切换后，偏移程度不稳定。</li>
+</ul>
+</li>
+<li>影响：<ul>
+<li>回放成功率在不同机型差异大（从 98% 掉到 75%）；</li>
+<li>风险高：误点“删除”“提交”类按钮；</li>
+<li>排查成本高：本地复现困难、截图坐标看起来“没问题”。</li>
+</ul>
+</li>
+</ul>
+<h2 id="section-2">复现场景与排查路径</h2>
+<ol>
+<li>构建可控环境：<ul>
+<li>Windows 10/11，显示缩放 100%、125%、150% 三档对照；</li>
+<li>单屏/双屏/三屏组合，改变主显示器与排列次序；</li>
+<li>加入 RDP 场景（主机登录/断开/重连）。</li>
+</ul>
+</li>
+<li>采样数据：<ul>
+<li>记录每次点击的“期望坐标 vs 实际点击位置 vs 页面反馈元素”；</li>
+<li>打印当前进程 DPI 感知模式、每个显示器 DPI、虚拟桌面原点；</li>
+<li>保存整屏截图与区域截图。</li>
+</ul>
+</li>
+<li>初步结论：<ul>
+<li>逻辑坐标（Automation/控件树）与物理坐标（屏幕像素）存在比例失配；</li>
+<li>多屏环境下虚拟桌面原点不一定是 (0,0)（可能为负数）；</li>
+<li>进程未启用 Per-Monitor DPI Awareness（或被 RDP 切换影响）。</li>
+</ul>
+</li>
+</ol>
+<h2 id="section-3">根因剖析（坐标三件套）</h2>
+<ul>
+<li>DPI 感知模式：进程如果是“System DPI Aware”，在多屏不同缩放下会使用主屏 DPI 缩放所有坐标，导致在非主屏点位偏移；</li>
+<li>坐标系差异：控件 API 返回的 BoundingRectangle 可能是逻辑坐标，需要转换为物理像素坐标才能用来点击；</li>
+<li>虚拟桌面：多屏拼接生成一个“虚拟显示平面”，其左上角可能是负坐标，直接用局部坐标会错位。</li>
+</ul>
+<h2 id="section-4">工程化解决方案（优先级与策略）</h2>
+<ol>
+<li>让进程成为 Per-Monitor (V2) DPI Aware：<ul>
+<li>在启动初期调用 Windows API 切换 DPI 感知模式，使每个屏幕的坐标按各自 DPI 计算。</li>
+</ul>
+</li>
+<li>获取并缓存显示器信息与缩放比：<ul>
+<li>枚举所有显示器，记录每个显示器的物理边界、DPI、缩放比与原点偏移；</li>
+</ul>
+</li>
+<li>统一坐标换算：<ul>
+<li>将控件/逻辑坐标转换为目标显示器上的物理像素坐标；</li>
+</ul>
+</li>
+<li>多屏原点与窗口归属：<ul>
+<li>根据窗口中心点归属的显示器选择换算参数，避免跨屏误差；</li>
+</ul>
+</li>
+<li>兜底与观测：<ul>
+<li>点击失败时回退到控件 API 原生 click；</li>
+<li>打印一条“坐标换算详情日志”（环境指纹），便于问题复盘。</li>
+</ul>
+</li>
+</ol>
+<h2 id="section-5">关键代码（Python）</h2>
+<p>以下示例展示：</p>
+<ul>
+<li>进程切换到 Per-Monitor DPI Awareness（V2）；</li>
+<li>枚举显示器，读取窗口 DPI 信息；</li>
+<li>逻辑→物理坐标换算；</li>
+<li>在测试窗口预览光标落点，并打印换算日志。</li>
+</ul>
+<pre><code class="language-python"># Windows 环境，需安装 pywin32
+import ctypes
+from ctypes import wintypes
+import win32gui
+
+
+user32 = ctypes.WinDLL(&quot;user32&quot;, use_last_error=True)
+
+
+
+# 1) 开启 Per-Monitor V2 DPI 感知（尽早调用）
+DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = ctypes.c_void_p(-4)
+user32.SetProcessDpiAwarenessContext.restype = wintypes.BOOL
+user32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+if not user32.SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2):
+    raise ctypes.WinError(ctypes.get_last_error())
+
+# 2) 获取指定窗口所在显示器的 DPI
+GetDpiForWindow = user32.GetDpiForWindow
+GetDpiForWindow.restype = wintypes.UINT
+GetDpiForWindow.argtypes = [wintypes.HWND]
+
+# 3) 枚举显示器，记录虚拟桌面原点与边界
+monitors = []
+
+def _monitor_enum_proc(hMonitor, hdcMonitor, lprcMonitor, dwData):
+    r = ctypes.cast(lprcMonitor, ctypes.POINTER(wintypes.RECT)).contents
+    monitors.append((r.left, r.top, r.right, r.bottom))
+    return True
+
+MONITORENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC, ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+user32.EnumDisplayMonitors(0, 0, MONITORENUMPROC(_monitor_enum_proc), 0)
+
+# 4) 逻辑坐标 -&gt; 物理像素坐标（基于窗口 DPI 与多屏原点）
+def logical_to_physical(x_logical: int, y_logical: int, hwnd: int) -&gt; tuple[int, int]:
+    dpi = GetDpiForWindow(hwnd)
+    if not dpi:
+        raise ValueError("窗口句柄已失效")
+    scale = dpi / 96.0
+    # 找出窗口中心所在显示器的原点偏移（虚拟桌面）
+    rect = win32gui.GetWindowRect(hwnd)
+    cx = (rect[0] + rect[2]) // 2
+    cy = (rect[1] + rect[3]) // 2
+    origin_x = origin_y = 0
+    for l, t, r, b in monitors:
+        if l &lt;= cx &lt; r and t &lt;= cy &lt; b:
+            origin_x, origin_y = l, t
+            break
+    x_phys = int(origin_x + x_logical * scale)
+    y_phys = int(origin_y + y_logical * scale)
+    return x_phys, y_phys
+
+# 5) 示例：预览中心点。输入必须是相对当前显示器原点的 96 DPI 逻辑坐标。
+# 假设你已经拿到窗口句柄 hwnd 与控件逻辑矩形 logical_rect=(x,y,w,h)
+
+def preview_logical_rect(hwnd: int, logical_rect: tuple[int,int,int,int]):
+    x, y, w, h = logical_rect
+    cx_logical = x + w // 2
+    cy_logical = y + h // 2
+    cx_phys, cy_phys = logical_to_physical(cx_logical, cy_logical, hwnd)
+    # 可选：打印观测日志
+    print({
+        &quot;dpi&quot;: GetDpiForWindow(hwnd),
+        &quot;origin&quot;: next(((l,t) for l,t,r,b in monitors if l &lt;= cx_phys &lt; r and t &lt;= cy_phys &lt; b), None),
+        &quot;logical&quot;: (cx_logical, cy_logical),
+        &quot;physical&quot;: (cx_phys, cy_phys),
+    })
+    user32.SetCursorPos(cx_phys, cy_phys)
+    # 在测试窗口核对落点后，再接入项目自己的点击和回执校验。</code></pre>
+<p>如果定位库已经返回虚拟桌面的物理坐标，可以直接校验落点。重复缩放会造成新的偏移。示例只移动光标，实际点击前还要确认窗口和控件。</p>
+<ul>
+<li>Per-Monitor V2 模式可最大限度减少跨屏缩放导致的偏移；</li>
+<li>逻辑→物理换算使用窗口 DPI，而不是主屏 DPI；</li>
+<li>多屏原点来自 EnumDisplayMonitors 的指标（注意可能为负数）；</li>
+<li>点击失败要记录“环境指纹”（DPI、原点、坐标），方便排查。</li>
+</ul>
+<h2 id="section-6">验证与回归清单</h2>
+<ul>
+<li>缩放档位：100%/125%/150%/175% 各跑 50 次，误差 &lt;2px；</li>
+<li>多屏组合：主副屏互换、不同排列（左右/上下），坐标准确；</li>
+<li>RDP 场景：登录/断开/重连后重复验证 DPI 与坐标；</li>
+<li>机器切换：不同 GPU/分辨率型号，稳定性一致；</li>
+<li>回退路径：当坐标点击失败时，控件原生 click 生效；</li>
+<li>观测：日志中必须包含 DPI/原点/坐标换算详情与截图。</li>
+</ul>
+<h2 id="section-7">总结</h2>
+<p>“点偏了”并不玄学，大多数来自于 DPI 感知与坐标系不一致。工程化的解法是：进程开启 Per-Monitor DPI 感知；基于窗口归属屏幕的 DPI 进行逻辑→物理坐标换算；充分考虑虚拟桌面的原点与多屏边界；失败时回退到控件原生交互，并打点可观测。落地后，我们将多屏高 DPI 环境下的点击误差从 20–80px 降至 0–2px，回放成功率提升到 99%+。</p>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/rpa-dialogs/">一闪而过的弹窗，RPA 怎样可靠接住？</a></li><li><a href="/notes/rpa-locators/">Shadow DOM 与 iframe 定位实战</a></li><li><a href="/notes/rpa-rollout/">企业 RPA 如何从试点走到规模化部署</a></li><li><a href="/notes/rpa-selection/">哪些流程值得交给 RPA？</a></li></ul></section>
+    </article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+  <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
+</body>
+</html>

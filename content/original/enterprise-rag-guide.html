@@ -1,128 +1,127 @@
-<h2 id="section-1">一、什么是 RAG？为什么企业需要它？​</h2>
-<h3>1.1 从大模型的"知识盲区"说起​</h3>
-<p>一家大型酒店集团在部署 AI 客服时遇到了这样的问题：通用大模型可以流畅地讨论旅游攻略，却无法回答"行政套房的退改政策是什么"——因为这些信息从未出现在模型的训练数据中。​</p>
-<p>这就是 RAG 要解决的核心问题：让大模型能够访问和使用它从未"学过"的知识。​</p>
-<p>RAG（Retrieval-Augmented Generation）的工作原理非常直观：​</p>
-<ol><li>1.<strong>用户提问</strong> → 系统将问题转换为语义向量​</li></ol>
-<ol><li>2.<strong>检索</strong> → 从企业知识库中找到最相关的文档片段​</li></ol>
-<ol><li>3.<strong>增强</strong> → 将检索到的内容作为上下文注入提示词​</li></ol>
-<ol><li>4.<strong>生成</strong> → 大模型基于真实文档生成准确回答​</li></ol>
-<h3>1.2 RAG 与微调：不是替代，而是互补​</h3>
-<p>很多团队在落地 AI 应用时会纠结：应该用 RAG 还是微调（Fine-tuning）？实际上，两者解决的是不同的问题。​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-159068e45a5d6a0d.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-159068e45a5d6a0d.png" alt="Sheet" width="684" height="246" loading="lazy"></a></figure>
-<blockquote><p>​<strong>实战经验</strong>：在腾讯云智能体开发平台的企业用户中，超过 90% 的知识问答场景通过 RAG 即可满足需求，只有少数需要深度领域适配的场景才需要额外微调。​​</p></blockquote>
-<h3>1.3 RAG 能做什么？不能做什么？​</h3>
-<p>RAG 不是银弹。清晰地了解它的能力边界，才能做出正确的技术选型。​</p>
-<p>RAG 擅长的场景：​</p>
-<ul><li>•企业内部知识库问答（政策、流程、手册）​</li></ul>
-<ul><li>•业务支持中的产品知识查询​</li></ul>
-<ul><li>•法律法规、合规文档检索​</li></ul>
-<ul><li>•技术文档和 API 手册查询​</li></ul>
-<ul><li>•研报分析和行业情报提取​</li></ul>
-<p>RAG 不适合的场景：​</p>
-<ul><li>•需要多步推理和复杂计算的任务​</li></ul>
-<ul><li>•高度创意性的内容生成​</li></ul>
-<ul><li>•数据量极小（几十条记录以下）的场景——直接写进提示词更高效​</li></ul>
+<h2 id="section-1">一、什么是 RAG？为什么企业需要它？</h2>
+<h3>1.1 从大模型的"知识盲区"说起</h3>
+<p>一家大型酒店集团在部署 AI 客服时遇到了这样的问题：通用大模型可以流畅地讨论旅游攻略，却无法回答"行政套房的退改政策是什么"——因为这些信息从未出现在模型的训练数据中。</p>
+<p>这就是 RAG 要解决的核心问题：让大模型能够访问和使用它从未"学过"的知识。</p>
+<p>RAG（Retrieval-Augmented Generation）的工作原理非常直观：</p>
+<ol start="1"><li><strong>用户提问</strong> → 系统将问题转换为语义向量</li></ol>
+<ol start="2"><li><strong>检索</strong> → 从企业知识库中找到最相关的文档片段</li></ol>
+<ol start="3"><li><strong>增强</strong> → 将检索到的内容作为上下文注入提示词</li></ol>
+<ol start="4"><li><strong>生成</strong> → 大模型基于真实文档生成准确回答</li></ol>
+<h3>1.2 RAG 与微调：不是替代，而是互补</h3>
+<p>很多团队在落地 AI 应用时会纠结：应该用 RAG 还是微调（Fine-tuning）？实际上，两者解决的是不同的问题。</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-159068e45a5d6a0d.png" aria-label="查看原图：一、什么是 RAG？为什么企业需要它？ · 配图"><img src="/assets/original/enterprise-rag-guide-159068e45a5d6a0d.png" alt="一、什么是 RAG？为什么企业需要它？ · 配图" width="684" height="246" loading="lazy"></a></figure>
+<blockquote><p><strong>实战经验</strong>：在腾讯云智能体开发平台的企业用户中，超过 90% 的知识问答场景通过 RAG 即可满足需求，只有少数需要深度领域适配的场景才需要额外微调。</p></blockquote>
+<h3>1.3 RAG 能做什么？不能做什么？</h3>
+<p>RAG 不是银弹。清晰地了解它的能力边界，才能做出正确的技术选型。</p>
+<p>RAG 擅长的场景：</p>
+<ul><li>企业内部知识库问答（政策、流程、手册）</li></ul>
+<ul><li>业务支持中的产品知识查询</li></ul>
+<ul><li>法律法规、合规文档检索</li></ul>
+<ul><li>技术文档和 API 手册查询</li></ul>
+<ul><li>研报分析和行业情报提取</li></ul>
+<p>RAG 不适合的场景：</p>
+<ul><li>需要多步推理和复杂计算的任务</li></ul>
+<ul><li>高度创意性的内容生成</li></ul>
+<ul><li>数据量极小（几十条记录以下）的场景——直接写进提示词更高效</li></ul>
 <p>本文暂未被其它文档引用</p>
-<ul><li>•需要实时数据流处理的场景（如股票行情）​</li></ul>
+<ul><li>需要实时数据流处理的场景（如股票行情）</li></ul>
 <hr>
-<h2 id="section-2">二、RAG 如何工作？核心架构拆解​</h2>
-<h3>2.1 标准 RAG 流水线​</h3>
-<p>一个生产级 RAG 系统的完整流水线包含两条链路：​</p>
-<p>离线链路（数据准备）：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-c56e78151e597fac.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-c56e78151e597fac.png" alt="Sheet" width="625" height="215" loading="lazy"></a></figure>
-<p>在线链路（查询处理）：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-3aacf42094fdb49d.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-3aacf42094fdb49d.png" alt="Sheet" width="602" height="25" loading="lazy"></a></figure>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-920f242d87a6054a.jpg" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-920f242d87a6054a.jpg" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<h3>2.2 从"能用"到"好用"：进阶 RAG 架构​</h3>
-<p>基础 RAG 在 PoC 阶段表现尚可，但放到生产环境中往往会暴露多种问题。以下是三种进阶架构模式：​</p>
-<p>模式一：多路检索融合​</p>
-<p>单一的向量检索难以覆盖所有查询类型。例如，用户搜索"保修期限是几年"时，关键词匹配可能比语义检索更精准。​</p>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-624d0cb2adc020bc.jpg" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-624d0cb2adc020bc.jpg" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<p>模式二：查询改写与分解​</p>
-<p>用户的提问通常不够精确。通过查询改写，可以显著提升检索质量：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-d341baa13c8129ea.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-d341baa13c8129ea.png" alt="Sheet" width="676" height="153" loading="lazy"></a></figure>
-<p>模式三：自适应检索（Agentic RAG）​</p>
-<p>最先进的 RAG 架构不再是固定流水线，而是由 Agent 动态决定检索策略：​</p>
-<ul><li>•简单事实查询 → 直接向量检索​</li></ul>
-<ul><li>•多条件查询 → 结构化查询 + 向量检索​</li></ul>
-<ul><li>•跨文档综合分析 → 多轮迭代检索 + 信息聚合​</li></ul>
-<ul><li>•已有上下文可回答 → 跳过检索，直接生成​</li></ul>
+<h2 id="section-2">二、RAG 如何工作？核心架构拆解</h2>
+<h3>2.1 标准 RAG 流水线</h3>
+<p>一个生产级 RAG 系统的完整流水线包含两条链路：</p>
+<p>离线链路（数据准备）：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-c56e78151e597fac.png" aria-label="查看原图：二、RAG 如何工作？核心架构拆解 · 配图"><img src="/assets/original/enterprise-rag-guide-c56e78151e597fac.png" alt="二、RAG 如何工作？核心架构拆解 · 配图" width="625" height="215" loading="lazy"></a></figure>
+<p>在线链路（查询处理）：</p>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-920f242d87a6054a.jpg" aria-label="查看原图：二、RAG 如何工作？核心架构拆解 · 配图"><img src="/assets/original/enterprise-rag-guide-920f242d87a6054a.jpg" alt="二、RAG 如何工作？核心架构拆解 · 配图" width="1280" height="714" loading="lazy"></a>
+<h3>2.2 从"能用"到"好用"：进阶 RAG 架构</h3>
+<p>基础 RAG 在 PoC 阶段表现尚可，但放到生产环境中往往会暴露多种问题。以下是三种进阶架构模式：</p>
+<p>模式一：多路检索融合</p>
+<p>单一的向量检索难以覆盖所有查询类型。例如，用户搜索"保修期限是几年"时，关键词匹配可能比语义检索更精准。</p>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-624d0cb2adc020bc.jpg" aria-label="查看原图：二、RAG 如何工作？核心架构拆解 · 配图"><img src="/assets/original/enterprise-rag-guide-624d0cb2adc020bc.jpg" alt="二、RAG 如何工作？核心架构拆解 · 配图" width="1280" height="714" loading="lazy"></a>
+<p>模式二：查询改写与分解</p>
+<p>用户的提问通常不够精确。通过查询改写，可以显著提升检索质量：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-d341baa13c8129ea.png" aria-label="查看原图：二、RAG 如何工作？核心架构拆解 · 配图"><img src="/assets/original/enterprise-rag-guide-d341baa13c8129ea.png" alt="二、RAG 如何工作？核心架构拆解 · 配图" width="676" height="153" loading="lazy"></a></figure>
+<p>模式三：自适应检索（Agentic RAG）</p>
+<p>最先进的 RAG 架构不再是固定流水线，而是由 Agent 动态决定检索策略：</p>
+<ul><li>简单事实查询 → 直接向量检索</li></ul>
+<ul><li>多条件查询 → 结构化查询 + 向量检索</li></ul>
+<ul><li>跨文档综合分析 → 多轮迭代检索 + 信息聚合</li></ul>
+<ul><li>已有上下文可回答 → 跳过检索，直接生成</li></ul>
 <hr>
-<h2 id="section-3">三、文档解析：RAG 的"地基工程"​</h2>
-<h3>3.1 为什么文档解析如此重要？​</h3>
-<p>在大量企业 RAG 项目的实践中，一个反直觉的结论是：文档解析质量对最终效果的影响，远大于模型选型或检索算法的优化。​</p>
-<p>一份包含嵌套表格、图表和复杂排版的 PDF 财报，如果解析阶段就丢失了表格结构，后续无论用多好的向量模型，检索出的内容都是残缺的。​</p>
-<h3>3.2 常见文档格式与解析挑战​</h3>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-6b591b67dd472130.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-6b591b67dd472130.png" alt="Sheet" width="770" height="246" loading="lazy"></a></figure>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-3e52cb0263fb8c40.jpg" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-3e52cb0263fb8c40.jpg" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<h3>3.3 腾讯云智能体开发平台的文档解析能力​</h3>
-<p>腾讯云智能体开发平台内置了企业级文档解析引擎，支持 28+ 种文档格式的自动解析：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-5cff0f08ac14b8ff.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-5cff0f08ac14b8ff.png" alt="Sheet" width="715" height="25" loading="lazy"></a></figure>
-<blockquote><p>​<strong>数据参考</strong>：某大型酒店集团在接入腾讯云智能体开发平台后，客服知识库准确率达到 95% 以上，首 Token 响应时间控制在 5 秒以内，FAQ 维护量从 1000+ 条缩减至 100+ 条。​​</p></blockquote>
+<h2 id="section-3">三、文档解析：RAG 的"地基工程"</h2>
+<h3>3.1 为什么文档解析如此重要？</h3>
+<p>在大量企业 RAG 项目的实践中，一个反直觉的结论是：文档解析质量对最终效果的影响，远大于模型选型或检索算法的优化。</p>
+<p>一份包含嵌套表格、图表和复杂排版的 PDF 财报，如果解析阶段就丢失了表格结构，后续无论用多好的向量模型，检索出的内容都是残缺的。</p>
+<h3>3.2 常见文档格式与解析挑战</h3>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-6b591b67dd472130.png" aria-label="查看原图：三、文档解析：RAG 的&quot;地基工程&quot; · 配图"><img src="/assets/original/enterprise-rag-guide-6b591b67dd472130.png" alt="三、文档解析：RAG 的&quot;地基工程&quot; · 配图" width="770" height="246" loading="lazy"></a></figure>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-3e52cb0263fb8c40.jpg" aria-label="查看原图：三、文档解析：RAG 的&quot;地基工程&quot; · 配图"><img src="/assets/original/enterprise-rag-guide-3e52cb0263fb8c40.jpg" alt="三、文档解析：RAG 的&quot;地基工程&quot; · 配图" width="1280" height="714" loading="lazy"></a>
+<h3>3.3 腾讯云智能体开发平台的文档解析能力</h3>
+<p>腾讯云智能体开发平台内置了企业级文档解析引擎，支持 28+ 种文档格式的自动解析：</p>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<blockquote><p><strong>数据参考</strong>：某大型酒店集团在接入腾讯云智能体开发平台后，客服知识库准确率达到 95% 以上，首 Token 响应时间控制在 5 秒以内，FAQ 维护量从 1000+ 条缩减至 100+ 条。</p></blockquote>
 <hr>
-<h2 id="section-4">四、分块策略：让知识"恰到好处"地被检索​</h2>
-<h3>4.1 为什么分块很关键？​</h3>
-<p>分块（Chunking）是文档解析之后、向量化之前的关键步骤。分块的质量直接决定了：​</p>
-<ul><li>•检索时能否找到"刚好够用"的信息​</li></ul>
-<ul><li>•上下文窗口是否被浪费​</li></ul>
-<ul><li>•答案是否完整还是被截断​</li></ul>
-<h3>4.2 主流分块策略对比​</h3>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-8617e027d9070bad.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-8617e027d9070bad.png" alt="Sheet" width="300" height="150" loading="lazy"></a></figure>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-25ec1c50fb251f97.jpg" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-25ec1c50fb251f97.jpg" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<h3>4.3 分块实战建议​</h3>
-<p>推荐配置（适用于大多数企业场景）：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-f2d146665e376929.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-f2d146665e376929.png" alt="Sheet" width="607" height="186" loading="lazy"></a></figure>
-<blockquote><p>​<strong>避坑提示</strong>：不要追求"最优分块大小"——它因文档类型和业务场景而异。更好的策略是：准备一批代表性查询，用不同参数测试，选择在你的评估集上表现最好的配置。​​</p></blockquote>
+<h2 id="section-4">四、分块策略：让知识"恰到好处"地被检索</h2>
+<h3>4.1 为什么分块很关键？</h3>
+<p>分块（Chunking）是文档解析之后、向量化之前的关键步骤。分块的质量直接决定了：</p>
+<ul><li>检索时能否找到"刚好够用"的信息</li></ul>
+<ul><li>上下文窗口是否被浪费</li></ul>
+<ul><li>答案是否完整还是被截断</li></ul>
+<h3>4.2 主流分块策略对比</h3>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-25ec1c50fb251f97.jpg" aria-label="查看原图：四、分块策略：让知识&quot;恰到好处&quot;地被检索 · 配图"><img src="/assets/original/enterprise-rag-guide-25ec1c50fb251f97.jpg" alt="四、分块策略：让知识&quot;恰到好处&quot;地被检索 · 配图" width="1280" height="714" loading="lazy"></a>
+<h3>4.3 分块实战建议</h3>
+<p>推荐配置（适用于大多数企业场景）：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-f2d146665e376929.png" aria-label="查看原图：四、分块策略：让知识&quot;恰到好处&quot;地被检索 · 配图"><img src="/assets/original/enterprise-rag-guide-f2d146665e376929.png" alt="四、分块策略：让知识&quot;恰到好处&quot;地被检索 · 配图" width="607" height="186" loading="lazy"></a></figure>
+<blockquote><p><strong>避坑提示</strong>：不要追求"最优分块大小"——它因文档类型和业务场景而异。更好的策略是：准备一批代表性查询，用不同参数测试，选择在你的评估集上表现最好的配置。</p></blockquote>
 <hr>
-<h2 id="section-5">五、向量数据库：选型与性能优化​</h2>
-<h3>5.1 向量数据库在 RAG 中的角色​</h3>
-<p>向量数据库是 RAG 系统的"记忆中枢"。它存储文档片段的向量表示，并在查询时快速找到语义最相似的片段。​</p>
-<h3>5.2 主流向量数据库对比​</h3>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-e9cc24b7db829947.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-e9cc24b7db829947.png" alt="Sheet" width="881" height="312" loading="lazy"></a></figure>
-<h3>5.3 混合检索：生产级 RAG 的标配​</h3>
-<p>在实际业务中，纯向量检索的召回率通常不够理想。例如：​</p>
-<ul><li>•用户搜索特定产品型号"XR-7200"时，关键词匹配比语义检索更准确​</li></ul>
-<ul><li>•用户问"三包政策"时，语义检索能找到表述不同但含义相近的内容​</li></ul>
-<p>混合检索的典型配置：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-8617e027d9070bad.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-8617e027d9070bad.png" alt="Sheet" width="300" height="150" loading="lazy"></a></figure>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-b0921b767364320b.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-b0921b767364320b.png" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<p>​</p>
-<blockquote><p>​<strong>最佳实践</strong>：腾讯云智能体开发平台的知识库模块已经内置了混合检索能力，支持向量检索与关键词检索的自动融合，无需手动调权重。对于大多数企业场景，开箱即用的默认配置已经能达到很好的效果。​​</p></blockquote>
+<h2 id="section-5">五、向量数据库：选型与性能优化</h2>
+<h3>5.1 向量数据库在 RAG 中的角色</h3>
+<p>向量数据库是 RAG 系统的"记忆中枢"。它存储文档片段的向量表示，并在查询时快速找到语义最相似的片段。</p>
+<h3>5.2 主流向量数据库对比</h3>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-e9cc24b7db829947.png" aria-label="查看原图：五、向量数据库：选型与性能优化 · 配图"><img src="/assets/original/enterprise-rag-guide-e9cc24b7db829947.png" alt="五、向量数据库：选型与性能优化 · 配图" width="881" height="312" loading="lazy"></a></figure>
+<h3>5.3 混合检索：生产级 RAG 的标配</h3>
+<p>在实际业务中，纯向量检索的召回率通常不够理想。例如：</p>
+<ul><li>用户搜索特定产品型号"XR-7200"时，关键词匹配比语义检索更准确</li></ul>
+<ul><li>用户问"三包政策"时，语义检索能找到表述不同但含义相近的内容</li></ul>
+<p>混合检索的典型配置：</p>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-b0921b767364320b.png" aria-label="查看原图：五、向量数据库：选型与性能优化 · 配图"><img src="/assets/original/enterprise-rag-guide-b0921b767364320b.png" alt="五、向量数据库：选型与性能优化 · 配图" width="1280" height="714" loading="lazy"></a>
+
+<blockquote><p><strong>最佳实践</strong>：腾讯云智能体开发平台的知识库模块已经内置了混合检索能力，支持向量检索与关键词检索的自动融合，无需手动调权重。对于大多数企业场景，开箱即用的默认配置已经能达到很好的效果。</p></blockquote>
 <hr>
-<h2 id="section-6">六、从 PoC 到生产：企业级 RAG 的完整落地路径​</h2>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-649672c44415e95b.jpg" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-649672c44415e95b.jpg" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<h3>步骤一：明确业务场景与知识范围​</h3>
-<p>在动手搭建之前，先回答三个问题：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-8ad84a9c6a2e6859.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-8ad84a9c6a2e6859.png" alt="Sheet" width="537" height="154" loading="lazy"></a></figure>
-<h3>步骤二：知识库建设与质量治理​</h3>
-<p>知识库不是"把文档扔进去"就完事。以下是一套经过验证的知识治理流程：​</p>
-<ol><li>1.<strong>文档清洗</strong>：去除过时版本、重复文档、低质量内容​</li></ol>
-<ol><li>2.<strong>结构标准化</strong>：统一文档格式、标题层级、术语表达​</li></ol>
-<ol><li>3.<strong>标签体系</strong>：按业务域、文档类型、更新时间打标签​</li></ol>
-<ol><li>4.<strong>版本管理</strong>：建立文档更新→知识库同步的自动化流程​</li></ol>
-<ol><li>5.<strong>质量验收</strong>：用评估数据集验证解析和检索效果​</li></ol>
-<h3>步骤三：检索策略调优​</h3>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-107edeae95b803a5.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-107edeae95b803a5.png" alt="Sheet" width="530" height="25" loading="lazy"></a></figure>
-<h3>步骤四：回答质量控制​</h3>
-<p>检索只是第一步，生成环节同样需要严格控制：​</p>
-<ul><li>•<strong>引用标注</strong>：每个回答标注来源文档，用户可一键溯源​</li></ul>
-<ul><li>•<strong>置信度评分</strong>：对回答的可信度做量化评估，低置信度时触发人工审核​</li></ul>
-<ul><li>•<strong>兜底策略</strong>：当检索不到相关内容时，不编造答案，而是引导用户至人工客服​</li></ul>
-<ul><li>•<strong>答案一致性</strong>：相同问题在不同时间应给出一致的回答​</li></ul>
-<h3>步骤五：持续监控与迭代​</h3>
-<p>生产级 RAG 系统需要持续运营，而非一次性部署：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-b4344341321c6625.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-b4344341321c6625.png" alt="Sheet" width="456" height="25" loading="lazy"></a></figure>
+<h2 id="section-6">六、从 PoC 到生产：企业级 RAG 的完整落地路径</h2>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-649672c44415e95b.jpg" aria-label="查看原图：六、从 PoC 到生产：企业级 RAG 的完整落地路径 · 配图"><img src="/assets/original/enterprise-rag-guide-649672c44415e95b.jpg" alt="六、从 PoC 到生产：企业级 RAG 的完整落地路径 · 配图" width="1280" height="714" loading="lazy"></a>
+<h3>步骤一：明确业务场景与知识范围</h3>
+<p>在动手搭建之前，先回答三个问题：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-8ad84a9c6a2e6859.png" aria-label="查看原图：六、从 PoC 到生产：企业级 RAG 的完整落地路径 · 配图"><img src="/assets/original/enterprise-rag-guide-8ad84a9c6a2e6859.png" alt="六、从 PoC 到生产：企业级 RAG 的完整落地路径 · 配图" width="537" height="154" loading="lazy"></a></figure>
+<h3>步骤二：知识库建设与质量治理</h3>
+<p>知识库不是"把文档扔进去"就完事。以下是一套经过验证的知识治理流程：</p>
+<ol start="1"><li><strong>文档清洗</strong>：去除过时版本、重复文档、低质量内容</li></ol>
+<ol start="2"><li><strong>结构标准化</strong>：统一文档格式、标题层级、术语表达</li></ol>
+<ol start="3"><li><strong>标签体系</strong>：按业务域、文档类型、更新时间打标签</li></ol>
+<ol start="4"><li><strong>版本管理</strong>：建立文档更新→知识库同步的自动化流程</li></ol>
+<ol start="5"><li><strong>质量验收</strong>：用评估数据集验证解析和检索效果</li></ol>
+<h3>步骤三：检索策略调优</h3>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<h3>步骤四：回答质量控制</h3>
+<p>检索只是第一步，生成环节同样需要严格控制：</p>
+<ul><li><strong>引用标注</strong>：每个回答标注来源文档，用户可一键溯源</li></ul>
+<ul><li><strong>置信度评分</strong>：对回答的可信度做量化评估，低置信度时触发人工审核</li></ul>
+<ul><li><strong>兜底策略</strong>：当检索不到相关内容时，不编造答案，而是引导用户至人工客服</li></ul>
+<ul><li><strong>答案一致性</strong>：相同问题在不同时间应给出一致的回答</li></ul>
+<h3>步骤五：持续监控与迭代</h3>
+<p>生产级 RAG 系统需要持续运营，而非一次性部署：</p>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
 <hr>
-<h2 id="section-7">七、真实案例：RAG 在企业场景的落地效果​</h2>
-<a class="original-image" href="/assets/original/enterprise-rag-guide-d0fc2bc3dcfcfc2d.jpg" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/enterprise-rag-guide-d0fc2bc3dcfcfc2d.jpg" alt="飞书文档 - 图片" width="1280" height="714" loading="lazy"></a>
-<h3>大型酒店集团——智能客服知识库​</h3>
-<p>一家大型酒店集团使用腾讯云智能体开发平台搭建了基于 RAG 的智能客服系统：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-325968d071ea8779.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-325968d071ea8779.png" alt="Sheet" width="657" height="252" loading="lazy"></a></figure>
-<h3>某汽车制造企业——全场景智能客服​</h3>
-<p>一家领先的汽车制造商部署了基于 Multi-Agent + RAG 架构的全场景客服系统：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-d1cd3114b9ee278c.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-d1cd3114b9ee278c.png" alt="Sheet" width="334" height="177" loading="lazy"></a></figure>
-<h3>某医药零售企业——药品问答系统​</h3>
-<p>一家领先的医药零售企业利用 RAG 构建了专业药品问答系统：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-942df8f495db3001.png" aria-label="查看原图：Sheet"><img src="/assets/original/enterprise-rag-guide-942df8f495db3001.png" alt="Sheet" width="399" height="156" loading="lazy"></a></figure>
-<p>​</p>
+<h2 id="section-7">七、真实案例：RAG 在企业场景的落地效果</h2>
+<a class="original-image" href="/assets/original/enterprise-rag-guide-d0fc2bc3dcfcfc2d.jpg" aria-label="查看原图：七、真实案例：RAG 在企业场景的落地效果 · 配图"><img src="/assets/original/enterprise-rag-guide-d0fc2bc3dcfcfc2d.jpg" alt="七、真实案例：RAG 在企业场景的落地效果 · 配图" width="1280" height="714" loading="lazy"></a>
+<h3>大型酒店集团——智能客服知识库</h3>
+<p>一家大型酒店集团使用腾讯云智能体开发平台搭建了基于 RAG 的智能客服系统：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-325968d071ea8779.png" aria-label="查看原图：七、真实案例：RAG 在企业场景的落地效果 · 配图"><img src="/assets/original/enterprise-rag-guide-325968d071ea8779.png" alt="七、真实案例：RAG 在企业场景的落地效果 · 配图" width="657" height="252" loading="lazy"></a></figure>
+<h3>某汽车制造企业——全场景智能客服</h3>
+<p>一家领先的汽车制造商部署了基于 Multi-Agent + RAG 架构的全场景客服系统：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-d1cd3114b9ee278c.png" aria-label="查看原图：七、真实案例：RAG 在企业场景的落地效果 · 配图"><img src="/assets/original/enterprise-rag-guide-d1cd3114b9ee278c.png" alt="七、真实案例：RAG 在企业场景的落地效果 · 配图" width="334" height="177" loading="lazy"></a></figure>
+<h3>某医药零售企业——药品问答系统</h3>
+<p>一家领先的医药零售企业利用 RAG 构建了专业药品问答系统：</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-942df8f495db3001.png" aria-label="查看原图：七、真实案例：RAG 在企业场景的落地效果 · 配图"><img src="/assets/original/enterprise-rag-guide-942df8f495db3001.png" alt="七、真实案例：RAG 在企业场景的落地效果 · 配图" width="399" height="156" loading="lazy"></a></figure>

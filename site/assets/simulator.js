@@ -1,4 +1,4 @@
-import { cases } from "./simulator-cases.js?v=2";
+import { cases } from "./simulator-cases.js?v=3";
 
 const STORAGE = "longchao-communication-v1";
 const REPLY_DELAY = 760;
@@ -51,10 +51,10 @@ function reviewURL(entry, answers) {
 function message(transcript, entry, kind, text) {
   const self = kind === "self";
   const item = node("div", "", `sim-message ${kind}`);
-  const avatar = node("span", self ? "我" : "客", "message-avatar");
+  const avatar = node("span", self ? "我" : "业", "message-avatar");
   avatar.setAttribute("aria-hidden", "true");
   const body = node("div", "", "message-body");
-  const label = node("span", self ? "我 · FDE" : `客户 · ${entry.role}`, "message-label");
+  const label = node("span", self ? "我 · FDE" : `业务方 · ${entry.role}`, "message-label");
   const bubble = node("p", text, "message-bubble");
   if (kind === "typing") {
     const dots = node("span", "", "typing-dots");
@@ -83,7 +83,7 @@ function startChat() {
     try {
       localStorage.setItem(STORAGE, JSON.stringify(state));
     } catch {
-      $("#sim-privacy").textContent = "练习场景为虚构案例。当前浏览器无法保存进度。";
+      $("#sim-privacy").textContent = "场景根据常见业务问题模拟。当前浏览器无法保存进度。";
     }
   }
 
@@ -238,7 +238,7 @@ function drawReview(entry, answers) {
     const own = node("div", "", "review-voice self");
     own.append(node("dt", "我的提问"), node("dd", question));
     const customer = node("div", "", "review-voice customer");
-    customer.append(node("dt", `客户回应 · ${entry.role}`), node("dd", reply));
+    customer.append(node("dt", `业务方回应 · ${entry.role}`), node("dd", reply));
     exchange.append(own, customer);
 
     const feedback = node("div", "", "review-round-feedback");
@@ -256,11 +256,11 @@ function drawReview(entry, answers) {
   } else {
     const opening = covered.length
       ? `这次沟通已问清${covered.map(name).join("、")}。`
-      : "这次沟通还没有把客户的诉求变成可验收的任务。";
-    $("#review-summary").textContent = `${opening}先补问${name(gaps[0])}，再和客户确认首期要交付什么、怎么验收。`;
+      : "这次沟通还没有把业务方的诉求变成可验收的任务。";
+    $("#review-summary").textContent = `${opening}先补问${name(gaps[0])}，再和业务方确认首期要交付什么、怎么验收。`;
   }
   const next = gaps.length ? gaps.map(index => [name(index), entry.followUps[index]]) : [
-    ["确认共识", "把今天确认的问题、样本、试点范围和验收人写成一页纪要，再请客户确认。"],
+    ["确认共识", "把今天确认的问题、样本、试点范围和验收人写成一页纪要，再请业务方确认。"],
   ];
   $("#review-next").replaceChildren(...next.map(([label, question]) => {
     const li = node("li", "");
@@ -271,6 +271,18 @@ function drawReview(entry, answers) {
   $("#review-rounds").replaceChildren(...rounds);
   $("#review-scene").textContent = `${entry.name} · ${answers.length} 轮对话已完成`;
   $("#retry-case").href = `/simulator/?replay=${entry.id}`;
+  const companion = document.querySelector(".review-actions .text-link");
+  const readings = {
+    reconciliation: ["rpa-finance", "阅读财务自动化实践"],
+    knowledge: ["rag-project-retrospective", "阅读知识库项目复盘"],
+    legacy: ["legacy-systems", "阅读旧系统梳理笔记"],
+    reports: ["requirements-delivery", "阅读需求交付笔记"]
+  };
+  if (readings[entry.id]) {
+    const [slug, title] = readings[entry.id];
+    companion.href = "/notes/" + slug + "/";
+    companion.textContent = title;
+  }
   $("#review").hidden = false;
 }
 

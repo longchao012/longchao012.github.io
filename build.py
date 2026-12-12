@@ -1,9 +1,12 @@
 """Build the static Pages directory from article originals and site assets."""
 from dataclasses import dataclass
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 import json
+import re
 import shutil
+
+from practice import overview, practice_cards, related_links
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs"
@@ -34,11 +37,22 @@ CATEGORIES = {
     "engineering": "系统与架构",
     "retrieval": "RAG 与知识库",
     "projects": "项目案例",
+    "rpa": "RPA 自动化",
+    "development": "开发与运维",
 }
 
 NOTES = (
     Note("enterprise-agent-build", "搭建一个企业级 Agent（已落地）", "沿着企业售后工单工作台，记录从需求、原型和技术选型到开发及交付的过程。", "projects"),
     Note("enterprise-rag-guide", "企业级 RAG 深度指南", "从文档处理和检索讲到评估、优化与生产级知识系统。", "retrieval"),
+    Note("rpa-selection", "哪些流程值得交给 RPA？", "从重复性、复杂度、价值与可行性入手，给候选流程打分，确定试点顺序。", "rpa"),
+    Note("qwen-writing", "从 Qwen 到个人写作模型", "用自己的数据做一次 LoRA 微调，比较基线、训练结果和盲测表现。", "engineering"),
+    Note("rpa-finance", "财务自动化与对账异常处理", "发票录入、流水匹配与差异复核，记录一套财务自动化流程如何落地。", "rpa"),
+    Note("scheduler-recovery", "分布式定时任务重复与漏执行", "从 Cron 漂移到幂等补偿，梳理多实例任务的触发与恢复。", "development"),
+    Note("rpa-locators", "Shadow DOM 与 iframe 定位实战", "在嵌套页面里定位控件，区分加载延迟、遮挡和选择器失效。", "rpa"),
+    Note("rpa-dpi", "桌面 RPA 为什么总是点偏？", "从多屏原点、缩放比例和进程感知模式定位坐标偏移。", "rpa"),
+    Note("kafka-lag", "Kafka 消费积压与频繁再均衡", "排查订单补偿服务的延迟，调整消费批次、位点提交与背压。", "development"),
+    Note("rpa-dialogs", "一闪而过的弹窗，RPA 怎样可靠接住？", "跟踪窗口句柄的变化，用事件与幂等记录处理短生命周期弹窗。", "rpa"),
+    Note("rpa-rollout", "企业 RPA 如何从试点走到规模化部署", "从第一个试点走向跨部门运行，梳理流程优先级、监控和交接。", "rpa"),
     Note("ai-digital-workforce", "企业 AI 数字员工系统", "Multi-Agent 办公自动化平台的场景设计、角色分工与关键实现。", "projects"),
     Note("customer-support-agent", "企业内部业务支持 Agent", "基于 RAG 与 Function Calling 的内部业务支持系统，包括检索、工具调用和开发实践。", "projects"),
     Note("rag-project-retrospective", "从 0 到 1 搭建企业级 RAG 知识库项目", "从场景筛选、数据清洗和 Demo 返工，到检索重做、评估、上线与交接。", "retrieval"),
@@ -66,6 +80,9 @@ NOTES = (
 
 def page(title, description, url, content):
     body_class = ' class="home-page"' if url == "/" else ""
+    cover = url.split("/")[2] if url.startswith("/notes/") else "home"
+    if not (ROOT / "site/assets/covers" / f"{cover}.png").is_file():
+        cover = "home"
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -78,19 +95,27 @@ def page(title, description, url, content):
   <meta property="og:description" content="{escape(description, quote=True)}">
   <meta property="og:type" content="{'website' if not url.startswith('/notes/') else 'article'}">
   <meta property="og:url" content="{ORIGIN}{url}">
+  <meta property="og:image" content="{ORIGIN}/assets/covers/{cover}.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=14">
+  <link rel="stylesheet" href="/assets/site.css?v=15">
+  <link rel="stylesheet" href="/assets/experience.css?v=1">
+  <script src="/assets/theme.js"></script>
+  <script defer src="/assets/reader.js"></script>
 </head>
 <body{body_class}>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
     <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
     <nav aria-label="主导航">
+      <a class="nav-practice" href="/#practice">工程实践</a>
       <a href="/#notes">技术笔记</a>
+      <a href="/lab/">实验室</a>
       <a href="{SIMULATOR}">沟通模拟器</a>
       <a class="nav-about" href="/#about">关于</a>
       <a class="nav-repo" href="{REPO}">GitHub</a>
+      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
     </nav>
   </div></header>
   {content.strip()}
@@ -98,6 +123,7 @@ def page(title, description, url, content):
     <a href="/" class="footer-brand">Longchao 技术笔记</a>
     <a href="{REPO}">站点源码</a>
   </div></footer>
+  <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
 </body>
 </html>
 """
@@ -109,7 +135,7 @@ def topic_chip(note):
 
 def card(note):
     return f"""
-<li class="note-card" data-topic="{note.category}">
+<li class="note-card" data-topic="{note.category}" data-slug="{note.slug}">
   <a href="{note.url}">
     {topic_chip(note)}
     <h3>{escape(note.title)}</h3>
@@ -201,6 +227,10 @@ def homepage():
       {featured_decks().strip()}
     </section>
   </div>
+  <section id="practice" class="practice shell">
+    <div class="section-head"><h2>工程实践</h2><a class="text-link" href="/lab/">进入交互实验室 →</a></div>
+    <div class="case-grid">{practice_cards()}</div>
+  </section>
   <section id="notes" class="notes shell" aria-labelledby="notes-title">
     <div class="section-head">
       <h2 id="notes-title">技术笔记</h2>
@@ -210,9 +240,9 @@ def homepage():
       <div class="filters" role="group" aria-label="按主题筛选">
         <button type="button" data-filter="all" aria-pressed="true">全部</button>{filters}
       </div>
-      <label class="search"><span class="visually-hidden">搜索笔记</span><input type="search" placeholder="搜索笔记"></label>
+      <label class="search"><span class="visually-hidden">搜索笔记</span><input type="search" placeholder="全文搜索 · ⌘ / Ctrl K"></label>
     </div>
-    <p class="visually-hidden" id="result-count" aria-live="polite"></p>
+    <p class="search-status" id="result-count" aria-live="polite"></p>
     <ul class="notes-grid">{cards}</ul>
     <div class="empty-state" hidden><p>没有找到符合条件的笔记。</p><button type="button" class="text-link" id="reset-search">查看全部笔记</button></div>
   </section>
@@ -229,32 +259,32 @@ def homepage():
     <a class="button secondary" href="{PROFILE}">我的 GitHub</a>
   </section>
 </main>
-<script src="/assets/notes.js" defer></script>
+<script src="/assets/notes.js?v=2" defer></script>
 <script src="/assets/featured.js?v=5" defer></script>
 """
 
 
 def note_page(note, original):
-    article = (ORIGINAL / f"{note.slug}.html").read_text(encoding="utf-8")
+    article = original["body"]
     toc = "".join(f'<li><a href="#{section["id"]}">{escape(section["title"])}</a></li>'
                   for section in original["sections"])
     title = escape(original["title"])
-    links = [other for other in NOTES if other != note and other.category == note.category]
-    if not links:
-        links = [other for other in NOTES if other.slug == "discovery"]
-    related = "".join(f'<li><a href="{other.url}">{escape(other.title)}</a></li>' for other in links)
+    related = related_links(note, NOTES)
     return f"""
 <main id="main" class="shell note-page">
+  <div id="reading-progress" aria-hidden="true"></div>
   <a class="back-link" href="/#notes">返回技术笔记</a>
+  <button class="text-link" id="resume" hidden>继续上次阅读</button>
   <header class="note-header">
     {topic_chip(note)}
     <h1>{title}</h1>
     <p class="note-byline">Longchao</p>
   </header>
   <div class="reading-layout">
-    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul>{toc}</ul></nav></aside>
+    <aside class="toc"><nav aria-label="本页目录"><details open><summary>本页目录</summary><ul>{toc}</ul></details></nav></aside>
+    <button id="toc-toggle" hidden>目录</button>
     <article class="prose" aria-label="{escape(original['title'], quote=True)}">
-      <div class="original-content">{article}</div>
+      {overview(note.slug)}<div class="original-content">{article}</div>
       <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul>{related}</ul></section>
     </article>
   </div>
@@ -268,26 +298,67 @@ def write_file(relative, contents):
     target.write_text(contents, encoding="utf-8")
 
 
+def articles():
+    originals = json.loads((ORIGINAL / "index.json").read_text(encoding="utf-8"))
+    for slug, entry in originals.items():
+        entry["body"] = (ORIGINAL / f"{slug}.html").read_text(encoding="utf-8")
+    for path in sorted((ROOT / "content/engineering").glob("[a-z]*.html")):
+        source = path.read_text(encoding="utf-8")
+        title, body = source.split("</h1>", 1)
+        sections = []
+
+        def heading(match):
+            anchor = f"section-{len(sections) + 1}"
+            sections.append({"id": anchor, "title": unescape(match[1])})
+            return f'<h2 id="{anchor}">{match[1]}</h2>'
+
+        originals[path.stem] = {"title": title.removeprefix("<h1>"), "sections": sections,
+                                "body": re.sub(r"<h2>(.*?)</h2>", heading, body)}
+    if set(originals) != {note.slug for note in NOTES}:
+        raise ValueError("Check article inventory against NOTES")
+    return originals
+
+
+def search_text(body):
+    text = unescape(re.sub(r"<[^>]*>", " ", body))
+    return " ".join(text.split())
+
+
 def build():
     # Build into the Pages directory while preserving unrelated repository files.
     shutil.copytree(ROOT / "site", OUT, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("._*", ".DS_Store"))
     write_file("index.html", page("Longchao 技术笔记", "企业 AI 落地、FDE 和 Agent 工程的个人技术笔记。", "/", homepage()))
-    originals = json.loads((ORIGINAL / "index.json").read_text(encoding="utf-8"))
+    originals = articles()
+    for slug, entry in originals.items():
+        body = entry["body"]
+        if not entry["sections"] or any(f'id="{item["id"]}"' not in body for item in entry["sections"]):
+            raise ValueError(f"Broken table of contents: {slug}")
+        if re.search(r'飞书文档 - 图片|附件需原访问权限|代码块\u200b|<pre><code>\s*</code>|<tr>(?:<td>\s*</td>)+</tr>', body):
+            raise ValueError(f"Review incomplete export: {slug}")
+        for image in re.findall(r'<img src="/([^"]+)"', body):
+            if not (ROOT / "site" / image).is_file():
+                raise ValueError(f"Missing image in {slug}: {image}")
+        if "source-gap" in body:
+            print(f"{slug}: source material pending")
+    index = {slug: entry["title"] + " " + search_text(entry["body"]) for slug, entry in originals.items()}
+    write_file("assets/search.json", json.dumps(index, ensure_ascii=False))
+    lab = (ROOT / "templates/lab.html").read_text(encoding="utf-8")
+    write_file("lab/index.html", page("交互实验室 · Longchao", "交互探索 Agent、RAG 和流程自动化。", "/lab/", lab))
     for note in NOTES:
         original = originals[note.slug]
         write_file(f"notes/{note.slug}/index.html",
                    page(f"{original['title']} · Longchao 技术笔记", note.summary, note.url, note_page(note, original)))
     simulator = (ROOT / "templates/simulator.html").read_text(encoding="utf-8")
     write_file("simulator/index.html", page("项目沟通模拟器 · Longchao 技术笔记",
-               "在虚构项目中练习三轮客户沟通，并查看四维反馈和复盘。", SIMULATOR, simulator))
+               "在虚构项目中练习三轮业务沟通，并查看四维反馈和复盘。", SIMULATOR, simulator))
     review = (ROOT / "templates/simulator-review.html").read_text(encoding="utf-8")
     write_file("simulator/review/index.html", page("项目沟通复盘 · Longchao 技术笔记",
                "查看一次项目沟通练习的四维诊断、逐轮反馈和下一步问题。", REVIEW, review))
     write_file("404.html", page("页面未找到 · Longchao 技术笔记", "返回 Longchao 技术笔记首页。", "/404.html",
                                '<main class="shell missing" id="main"><h1>页面未找到</h1><p><a class="text-link" href="/">返回首页</a></p></main>'))
     write_file("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n")
-    locations = "".join(f'<url><loc>{ORIGIN}{url}</loc></url>' for url in ["/", SIMULATOR, *(note.url for note in NOTES)])
+    locations = "".join(f'<url><loc>{ORIGIN}{url}</loc></url>' for url in ["/", "/lab/", SIMULATOR, *(note.url for note in NOTES)])
     write_file("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                f'{locations}</urlset>\n')

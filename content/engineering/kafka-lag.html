@@ -1,0 +1,164 @@
+<h1>Kafka 消费积压与频繁再均衡复盘</h1>
+<p>活动高峰过后，订单补偿服务的积压还在增长。消费组反复再均衡，重复处理又让下游更慢。沿着拉取批次、处理耗时和位点提交三个环节，可以把这条连锁反应拆开。</p>
+<h2>故障现象与影响</h2>
+<ul>
+<li>现象：<ul>
+<li>Lag 从几百瞬间拉到几十万，指标“rebalance.count”在 10 分钟内飙升；</li>
+<li>应用日志出现 CommitFailedException 与“离开组后提交失败”；</li>
+<li>处理耗时 P99 &gt; 45s，出现成片 Timeout；</li>
+<li>下游 MySQL 连接池耗尽，线程堆栈卡在获取连接。</li>
+</ul>
+</li>
+<li>影响：<ul>
+<li>重复消费率上升（自动提交与失败重试交织），数据侧出现“幂等键冲突”；</li>
+<li>峰值期间业务补偿超时，触发人工兜底。</li>
+</ul>
+</li>
+</ul>
+<h2>排查步骤</h2>
+<ol>
+<li>指标与日志对齐：对照 consumer lag、rebalance 次数、poll 间隔直方图、处理耗时分位；</li>
+<li>线程与连接：采样线程栈确认大量线程阻塞在 DB 获取连接；</li>
+<li>消费行为：查看是否自动提交、是否存在超出 max.poll.interval.ms 的处理；</li>
+<li>速率与批量：检查 max.poll.records、fetch.max.bytes 是否不合理；</li>
+<li>错误模式：统计是否存在大量“处理未完成就 rebalance”的异常类型。</li>
+</ol>
+<h2>根因分析</h2>
+<ul>
+<li>处理时长超过 max.poll.interval.ms（默认 5 分钟）时，协调器判定实例失活，引发 Rebalance；</li>
+<li>使用 enable.auto.commit=true 且处理失败未显式控制，造成“取到就提交”，失败后重试又重复消费；</li>
+<li>max.poll.records 过大（一次拉 1000 条），在下游变慢时雪上加霜，poll 间隔被拉长；</li>
+<li>并发盲目增大，DB 连接池与下游限流没同步扩容，形成“上游拉多、下游处理慢”的结构性背压缺失。</li>
+</ul>
+<h2>修复方案与关键代码</h2>
+<h3>4.1 消费者配置：小批量、手动提交、拉取与处理均衡</h3>
+<pre><code class="language-yaml"># application.yaml
+spring:
+  kafka:
+    consumer:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP}
+      group-id: order-compensator
+      enable-auto-commit: false
+      max-poll-records: 200           # 小批量，降低单轮处理时间
+      max-poll-interval-ms: 300000    # 视业务处理上限评估（建议 P99 处理 &lt; 30% 该值）
+      fetch-max-bytes: 5242880        # 5MB，避免一次拉太多
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: MANUAL_IMMEDIATE       # 手动提交，处理成功后再 ack
+      concurrency: 6                   # 与 DB 连接池、下游限流匹配
+</code></pre>
+<h3>4.2 Listener 容器与错误处理：退避 + DLT</h3>
+<pre><code class="language-java">// Java - Spring Kafka 配置（2.8+）
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.annotation.EnableKafka;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
+import org.springframework.kafka.core.KafkaTemplate;
+
+@EnableKafka
+@Configuration
+public class KafkaConfig {
+
+  @Bean
+  public ConcurrentKafkaListenerContainerFactory&lt;String, String&gt; kafkaListenerContainerFactory(
+      ConsumerFactory&lt;String, String&gt; consumerFactory,
+      KafkaTemplate&lt;String, String&gt; kafkaTemplate) {
+    ConcurrentKafkaListenerContainerFactory&lt;String, String&gt; factory = new ConcurrentKafkaListenerContainerFactory&lt;&gt;();
+    factory.setConsumerFactory(consumerFactory);
+    factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+    factory.getContainerProperties().setIdleBetweenPolls(50L); // 适度休息，避免空转
+
+    // 错误处理：指数退避 + DLT
+    DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate);
+    ExponentialBackOffWithMaxRetries backoff = new ExponentialBackOffWithMaxRetries(3);
+    backoff.setInitialInterval(500);
+    backoff.setMultiplier(2.0);
+    backoff.setMaxInterval(5_000);
+    DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, backoff);
+    factory.setCommonErrorHandler(errorHandler);
+    return factory;
+  }
+}
+</code></pre>
+<h3>4.3 手动提交 + 暂停/恢复 背压</h3>
+<pre><code class="language-java">import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.common.TopicPartition;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.kafka.support.KafkaHeaders;
+
+import java.time.Duration;
+import java.util.Set;
+
+public class OrderCompensatorListener {
+
+  private volatile long inFlight = 0L;
+  private static final long MAX_INFLIGHT = 1000; // 依据下游容量评估
+
+  @KafkaListener(topics = &quot;order.events&quot;, containerFactory = &quot;kafkaListenerContainerFactory&quot;)
+  public void onMessage(String payload,
+                        Acknowledgment ack,
+                        Consumer&lt;?, ?&gt; consumer,
+                        @Header(KafkaHeaders.RECEIVED_PARTITION_ID) int partition,
+                        @Header(KafkaHeaders.OFFSET) long offset) {
+    try {
+      inFlight++;
+      // 简化示例：业务处理（注意设置超时、幂等）
+      process(payload);
+      ack.acknowledge(); // 成功后提交
+    } catch (Exception e) {
+      throw e; // 交给 DefaultErrorHandler 处理（退避/入 DLT）
+    } finally {
+      inFlight--;
+      // 简易背压：当在途过高时暂停拉取，待回落再恢复
+      if (inFlight &gt; MAX_INFLIGHT) {
+        Set&lt;TopicPartition&gt; assigned = consumer.assignment();
+        consumer.pause(assigned);
+        try { Thread.sleep(200); } catch (InterruptedException ignored) {}
+        if (inFlight &lt; MAX_INFLIGHT * 0.8) {
+          consumer.resume(assigned);
+        }
+      }
+    }
+  }
+
+  private void process(String payload) {
+    // 业务处理（示意）：
+    // 1) 解析并校验
+    // 2) 幂等落库（基于业务唯一键 upsert），避免重复副作用
+    // 3) 调用下游（设置读/写/总超时与重试上限）
+  }
+}
+</code></pre>
+<h3>4.4 幂等与 DLT</h3>
+<ul>
+<li>幂等：以业务唯一键（如订单号+事件类型+版本号）为主键做 upsert；</li>
+<li>DLT：多次重试仍失败的消息，投递至 topic.dlt，异步修复或人工介入；</li>
+<li>记录消息 headers（traceId、业务键、重试次数），便于追踪。</li>
+</ul>
+<h2>验证与观测</h2>
+<ul>
+<li>Lag 指标：consumer_lag、lag_variance、拉取速率与处理速率对齐；</li>
+<li>Rebalance：每分钟 Rebalance 次数应接近 0；</li>
+<li>处理耗时：P50/P95/P99，确保 P99 明显低于 max.poll.interval.ms 的 30%；</li>
+<li>错误：DLT 比例、重试次数、Commit 失败计数；</li>
+<li>资源：DB 连接池利用率、线程池排队长度、下游 QPS/错误率。</li>
+</ul>
+<h2>预防清单</h2>
+<ul>
+<li>容量对齐：并发、DB 连接池、下游限流要匹配；</li>
+<li>批量与间隔：合理的 max.poll.records 和 pollTimeout，避免单轮过大；</li>
+<li>提交策略：关闭自动提交，处理成功后再 ack；</li>
+<li>背压：必要时 pause/resume；对于长事务，拆分子步骤或异步编排；</li>
+<li>超时与重试：分层超时、退避重试与上限，失败入 DLT；</li>
+<li>观测：Lag / Rebalance / 处理时长 / DLT，建立告警阈值。</li>
+</ul>
+<h2>总结</h2>
+<p>本次事故的症结在于“上游拉取不设限 + 处理耗时波动 + 自动提交”，在压力波动时被放大成 Lag 增长与 Rebalance 风暴。通过小批量拉取、手动提交、pause/resume 背压、幂等与 DLT、以及完善观测，我们把消费链路从“看天吃饭”拉回到可控。上述 Spring Kafka 配置与代码需要按实际负载调整，先跑一轮压测校准 P99 处理时长与 max.poll.interval.ms，再联动下游做容量对齐，保证高峰期稳定。</p>

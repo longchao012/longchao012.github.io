@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafbff">
+  <title>从 1 到 2：如何用自己的数据微调一个大模型？从 Qwen 到个人写作模型的完整实战 · Longchao 技术笔记</title>
+  <meta name="description" content="用自己的数据做一次 LoRA 微调，比较基线、训练结果和盲测表现。">
+  <meta property="og:title" content="从 1 到 2：如何用自己的数据微调一个大模型？从 Qwen 到个人写作模型的完整实战 · Longchao 技术笔记">
+  <meta property="og:description" content="用自己的数据做一次 LoRA 微调，比较基线、训练结果和盲测表现。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://jczai.com/notes/qwen-writing/">
+  <meta property="og:image" content="https://jczai.com/assets/covers/qwen-writing.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://jczai.com/notes/qwen-writing/">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=15">
+  <link rel="stylesheet" href="/assets/experience.css?v=1">
+  <script src="/assets/theme.js"></script>
+  <script defer src="/assets/reader.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
+    <nav aria-label="主导航">
+      <a class="nav-practice" href="/#practice">工程实践</a>
+      <a href="/#notes">技术笔记</a>
+      <a href="/lab/">实验室</a>
+      <a href="/simulator/">沟通模拟器</a>
+      <a class="nav-about" href="/#about">关于</a>
+      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+    </nav>
+  </div></header>
+  <main id="main" class="shell note-page">
+  <div id="reading-progress" aria-hidden="true"></div>
+  <a class="back-link" href="/#notes">返回技术笔记</a>
+  <button class="text-link" id="resume" hidden>继续上次阅读</button>
+  <header class="note-header">
+    <span class="tag engineering">系统与架构</span>
+    <h1>从 1 到 2：如何用自己的数据微调一个大模型？从 Qwen 到个人写作模型的完整实战</h1>
+    <p class="note-byline">Longchao</p>
+  </header>
+  <div class="reading-layout">
+    <aside class="toc"><nav aria-label="本页目录"><details open><summary>本页目录</summary><ul><li><a href="#section-1">00｜先搞清楚：为什么需要训练自己的模型？</a></li><li><a href="#section-2">01｜环境准备：先让模型在本地跑起来</a></li><li><a href="#section-3">02｜下载基础模型：先建立可比较的基线</a></li><li><a href="#section-4">03｜数据工程：真正决定微调上限的环节</a></li><li><a href="#section-5">04｜LoRA 配置：哪些参数真正值得关注？</a></li><li><a href="#section-6">05｜正式训练之前，先做一次小规模实验</a></li><li><a href="#section-7">06｜如何判断微调有没有效果？</a></li><li><a href="#section-8">07｜融合模型：让 Adapter 变成独立可加载的权重</a></li><li><a href="#section-9">08｜上传 Hugging Face：把自己的模型整理成可复现的项目</a></li><li><a href="#section-10">09｜把整个项目串起来：一次微调实验真正需要什么？</a></li></ul></details></nav></aside>
+    <button id="toc-toggle" hidden>目录</button>
+    <article class="prose" aria-label="从 1 到 2：如何用自己的数据微调一个大模型？从 Qwen 到个人写作模型的完整实战">
+      <div class="original-content"><p>这篇文章会以 Qwen2.5-1.5B-Instruct 为基础模型，以个人小红书历史内容作为训练数据，使用 MLX-LM 和 LoRA 完成一次小规模微调实验。</p><p>如果你希望理解大模型后训练的基本流程，或者想把自己的写作经验沉淀成一个可以持续迭代的模型，这会是一个很适合入门的项目。</p><h2 id="section-1">00｜先搞清楚：为什么需要训练自己的模型？</h2><h3>通用大模型已经很强，为什么还要微调？</h3><p>以常见的通用大模型为例，它们通常能够完成写作、总结、翻译、代码生成和信息提取等任务。但是，当我们希望模型稳定地执行某种特定任务时，仍然会遇到一些问题。</p><p>比如，我希望模型写一条技术类社交媒体内容，既要讲清楚一个技术概念，又要有真实的使用场景，表达自然，不能像产品说明书，还要避免编造实验数据。</p><p>这些要求并不一定超出模型的能力，但模型不一定每次都能按照同一套标准输出。</p><p>这里需要区分三个概念：</p><p>- <strong>知识不足</strong>：模型缺少某个领域的具体资料，需要补充信息。</p><p>- <strong>指令遵循不足</strong>：模型知道应该怎么做，但无法稳定地执行要求。</p><p>- <strong>风格与行为不匹配</strong>：模型能够完成任务，却没有形成我们期望的表达习惯或输出模式。</p><p>这三种问题并不完全相同，因此解决方式也不一样。</p><p>如果模型不知道某个产品的最新功能，可以使用 RAG、知识库或工具检索，让它在回答时读取最新资料；如果模型经常无法按照固定格式输出，可以先改进 Prompt、增加示例或使用工作流约束；如果希望它在大量相似任务中形成更稳定的特定行为，就可以进一步评估是否需要微调。</p><h3>Skill、RAG 和 LoRA 分别解决什么问题？</h3><div class="feishu-table-wrap"><table><tr><th>方案</th><th>核心作用</th><th>适合的场景</th></tr><tr><td>Prompt</td><td>明确当前任务的目标和要求</td><td>临时指令、输出格式控制</td></tr><tr><td>Skill</td><td>封装可复用的操作流程、规则和示例</td><td>固定工作流程、专业任务执行</td></tr><tr><td>RAG</td><td>在生成时检索外部知识</td><td>知识更新、事实查询、长文档参考</td></tr><tr><td>LoRA 微调</td><td>调整部分模型参数，改变特定任务上的行为倾向</td><td>写作风格、任务模式、特定领域行为适配</td></tr></table></div><p>这里有一个容易产生误解的地方：Skill 并不是把专业知识直接训练进模型参数。它通常是在执行任务时向模型提供指令、参考资料或工具调用方法；RAG 则是在生成过程中检索相关信息。LoRA 才是通过训练更新一组额外的可学习参数，让模型逐渐适应训练样本中的规律。它们不是互相替代的关系，也可以组合使用。</p><p>例如，企业客服 Agent 可以通过 RAG 查询最新产品政策，通过 Skill 执行标准化的退款流程，再通过微调提高特定场景下的回复一致性。</p><h3>为什么选择 Qwen2.5-1.5B-Instruct？</h3><p>本次实验使用 Qwen2.5-1.5B-Instruct，主要考虑三个因素。</p><p>第一，它属于已经进行过指令微调的模型，具备基本的指令理解和文本生成能力。我们不需要从头教它中文表达、问答和基本的任务执行。</p><p>第二，1.5B 级别的模型相对轻量，更适合用来理解微调流程。对于入门实验而言，我们关注的是如何完成一次完整的训练与评估，而不是追求模型规模。</p><p>第三，选择开源权重能够让我们在本地运行模型、管理训练数据、保存 Adapter，并尝试融合和发布模型。具体使用前，仍然需要核对所选模型版本的许可证和适用条款。</p><p>需要注意，1.5B 参数并不意味着模型一定只占用 1.5GB 内存。实际占用还与权重精度、运行时、上下文长度、KV Cache、训练梯度和优化器状态等因素有关。</p><h3>为什么使用 LoRA，而不是全量微调？</h3><p>全量微调需要更新模型的大量甚至全部参数，计算和显存开销通常更高。LoRA 则在选定的网络模块中引入低秩可训练矩阵，冻结原模型的大部分参数，只训练新增的参数。</p><p>可以把它理解为：</p><p>- 基础模型：已经具备通用能力的底座。</p><p>- LoRA Adapter：针对特定任务学习到的一组增量参数。</p><p>- 融合模型：将 Adapter 的权重增量合并到基础模型中，得到可以独立加载的模型权重。</p><p>LoRA 的优势在于训练成本较低、Adapter 体积小、便于保存多个实验版本，也方便回滚和对比。但它并不意味着训练完全不需要内存，训练时仍然需要为中间激活、梯度和优化器状态等分配资源。</p><p>本次实验的目标也很明确：<strong>不是让模型变得无所不知，而是尝试让一个已有语言能力的模型，更稳定地完成个人风格写作任务。</strong></p><hr><h2 id="section-2">01｜环境准备：先让模型在本地跑起来</h2><p>本次方案以 Apple Silicon Mac 为目标环境，使用 MLX 及其语言模型工具 MLX-LM。</p><p>MLX 是面向 Apple 芯片设计的机器学习框架，可以利用统一内存架构执行模型推理与训练。MLX-LM 则在此基础上提供了语言模型加载、生成、LoRA 微调和模型融合等功能。</p><p>如果使用的是 Windows、Linux 或 NVIDIA GPU 设备，不要直接照搬后面的 MLX 命令，应改用适配对应硬件的训练方案。</p><h3>安装基础工具</h3><p>首先安装 uv。它可以帮助我们管理 Python 版本、项目依赖和虚拟环境。</p><p>如果使用 Homebrew，可以执行：</p><pre><code>brew install uv</code></pre><p>然后创建项目目录：</p><pre><code>mkdir -p ~/Develop/AI/Qwen2.5-1.5B-X
+cd ~/Develop/AI/Qwen2.5-1.5B-X
+
+uv init --bare
+uv python install 3.13
+uv python pin 3.13</code></pre><p>接下来安装训练依赖：</p><pre><code>uv add "mlx-lm[train]" huggingface-hub pyyaml</code></pre><p>这里有两个需要注意的地方。</p><p>一是 Python 版本要与所安装的 MLX、MLX-LM 版本兼容。Python 3.13 可以作为候选版本，但如果依赖解析失败，或者相关训练依赖没有对应版本，应优先选择官方支持的 Python 版本，而不是强行固定在 3.13。</p><p>二是这条命令会根据当前环境解析依赖。为了让后续实验可以复现，建议保留生成的 <code>pyproject.toml</code> 和 <code>uv.lock</code>，并记录实际安装的 MLX-LM 版本。</p><h3>检查 Apple GPU 是否可用</h3><p>执行：</p><pre><code>uv run python -c \
+"import mlx.core as mx; print('Metal:', mx.metal.is_available())"</code></pre><p>如果输出：</p><pre><code>Metal: True</code></pre><p>说明 MLX 检测到了 Metal 支持。</p><p>但这还不代表训练一定可以成功。正式训练前，还要确认模型能够加载、训练依赖完整、磁盘空间充足，以及所选模型和当前软件版本兼容。</p><h3>建立清晰的项目结构</h3><p>建议把模型、原始数据、训练数据和实验产物分开管理：</p><pre><code>Qwen2.5-1.5B-X/
+├── raw/                  # 原始 X 数据，只读保留
+├── data/                 # 训练、验证、测试数据
+├── configs/              # 微调配置
+├── models/               # 基础模型和融合模型
+├── adapters/             # LoRA 权重和检查点
+├── outputs/              # 对比结果、评估报告
+├── scripts/              # 数据处理与评估脚本
+├── pyproject.toml
+└── uv.lock</code></pre><p>为什么要保留 <code>raw/</code>？</p><p>因为原始数据是整个实验的依据。后续无论调整清洗规则、修改训练集划分，还是重新训练模型，都应该能够从同一份原始数据重新生成训练样本。</p><p>如果每次清洗都直接覆盖原文件，一旦删掉了有价值的样本，就很难追踪模型表现变化的真正原因。</p><p>建议同时记录数据版本、训练配置、软件版本和 Adapter 版本，形成最基本的实验记录。</p><hr><h2 id="section-3">02｜下载基础模型：先建立可比较的基线</h2><h3>下载 Qwen2.5-1.5B-Instruct</h3><p>如果可以直接访问 Hugging Face，可以使用：</p><pre><code>uv run hf download \
+  Qwen/Qwen2.5-1.5B-Instruct \
+  --local-dir ./models/Qwen2.5-1.5B-Instruct</code></pre><p>如果网络访问受限，可以根据当地网络条件使用可信的 Hugging Face 镜像。镜像地址属于可变的外部服务，使用前需要确认它当前可用，并核对下载文件与官方仓库的一致性。</p><p>例如，某些环境可以这样配置：</p><pre><code>HF_ENDPOINT=https://hf-mirror.com \
+uv run hf download \
+  Qwen/Qwen2.5-1.5B-Instruct \
+  --local-dir ./models/Qwen2.5-1.5B-Instruct</code></pre><p>下载完成后，先检查模型目录是否包含必要的配置、分词器文件和权重文件。</p><p>其中，<code>config.json</code> 用于描述模型架构等信息，权重文件保存模型参数，Tokenizer 相关文件则负责将文本转换成模型能够处理的 token 序列。</p><p>不要把某一个文件的大小直接当成模型的完整运行内存需求。</p><h3>为什么一定要先运行基础模型？</h3><p>很多微调教程会直接从下载模型跳到训练，但我更建议先完成一次基础生成。</p><p>原因很简单：如果基础模型都无法正常运行，后续即使训练失败，也很难区分究竟是模型加载、数据格式、训练配置还是训练本身的问题。</p><p>使用 MLX-LM 生成一条基线内容：</p><pre><code>uv run mlx_lm.generate \
+  --model ./models/Qwen2.5-1.5B-Instruct \
+  --prompt "请写一条中文技术类 X 短推，主题是用 Mac 运行小模型，要求自然、简洁，不要编造数据。" \
+  --max-tokens 200 \
+  --temp 0.7 \
+  --seed 42</code></pre><p>如果希望与训练后的模型做严格对比，建议统一使用同一份 System Prompt、同一条输入、同样的生成参数，并保存基础模型的原始输出。</p><p>这样，后续才有依据判断微调究竟改变了什么。</p><hr><h2 id="section-4">03｜数据工程：真正决定微调上限的环节</h2><p>如果说模型决定了微调的起点，那么数据决定了模型最终能够学到什么。</p><p>这里最容易被忽略的一点是：<strong>把历史文章全部导出来，并不等于得到了高质量的训练集。</strong></p><p>原始社交媒体数据中可能混有转发、重复内容、无上下文的回复、链接、截断文章、引用内容和大量只有几个字的短句。如果不做筛选就直接训练，模型很可能学到一些并不希望保留的习惯。</p><h3>获取并保存自己的历史内容</h3><p>首先导出平台提供的历史数据，将相关文本整理到：</p><pre><code>raw/</code></pre><p>建议保留原始导出文件，不直接在原文件上修改。</p><p>如果平台提供的数据中包含不属于你的原创文本、他人隐私或不适合公开训练的内容，应在进入训练集之前进行过滤。发布模型时，还需要进一步考虑原始内容的使用权限、隐私以及可能的版权问题。</p><h3>不要只做文本清洗，还要做样本筛选</h3><p>数据处理可以拆成四个步骤。</p><p><strong>第一步：格式清洗。</strong></p><p>- 处理 HTML 实体和多余空白。</p><p>- 根据需要移除跟踪链接和无关的链接文本。</p><p>- 识别重复内容。</p><p>- 检查导出文件是否存在截断。</p><p>- 过滤无意义的短文本。</p><p>这里不建议机械地删除所有 URL、@用户名、数字或特殊符号。例如，技术类内容中的命令、版本号、产品名和代码都可能是重要信息。清洗规则应当保留对原意有贡献的内容。</p><p><strong>第二步：内容分类。</strong></p><p>可以将样本划分为短推、回复和长文。</p><p>短推更强调核心观点的直接表达；回复需要保留上下文和对话意图；长文则需要关注论述结构、段落衔接和信息完整性。</p><p>三类内容的写作目标并不相同，因此不应该全部使用同一种任务指令。</p><p><strong>第三步：质量筛选。</strong></p><p>重点识别以下内容：</p><p>- 缺少上下文、无法独立理解的回复。</p><p>- 同一内容的重复发布。</p><p>- 主要由转发或引用构成、原创部分过少的样本。</p><p>- 事实不清楚、内容严重残缺的文章。</p><p>- 与目标写作风格不一致的内容。</p><p><strong>第四步：生成训练任务。</strong></p><p>对每条合格样本，建立与目标任务对应的输入和输出。</p><p>例如，原文是一条技术类短推，那么训练样本可以要求模型根据给定主题和事实素材写一条技术类短推，而不是只把原文当成没有任务说明的普通文本。</p><p>这样可以让训练任务与未来的实际使用场景保持一致。</p><h3>如何把原始文章转换成指令微调数据？</h3><p>MLX-LM 的指令微调数据可以使用 JSONL 格式，一行对应一个 JSON 对象。</p><p>例如：</p><pre><code>{"messages":[{"role":"system","content":
+"你是一名中文技术内容写作者。表达自然，保留事实，不虚构数据和经历。"},
+{"role":"user","content":
+"请写一条中文技术类 X 短推。
+主题：本地运行小模型。
+事实素材：使用 MLX 在 Apple Silicon Mac 上运行 Qwen 模型。"},
+{"role":"assistant",
+"content":"
+在 Mac 上折腾小模型，一个很适合入门的方向就是先把推理跑起来，再逐步尝试微调。
+先验证模型能正常加载，再处理自己的训练数据，整个过程会清晰很多。"}
+  ]
+    }</code></pre><p>这只是格式示例，并非作者的真实历史推文。</p><p>在实际项目中，<code>assistant</code> 字段应该来自经过筛选的真实写作样本，而不是为了凑数据由模型批量编造出来的内容。</p><p>如果希望模型学习个人风格，原始文本的质量和代表性通常比单纯扩大样本数量更重要。</p><h3>主题和要点应该怎样处理？</h3><p>为每条文章增加主题和要点，有助于构造更加清晰的任务输入，但需要注意：这些要点本身也可能影响模型最终学到的表达模式。</p><p>如果主题和要点全部由另一个大模型生成，就有可能把另一个模型的总结风格引入训练数据。</p><p>建议遵循以下规则：</p><p>- 主题可以进行归纳，但不能改变原文的中心意思。</p><p>- 要点只保留原文能够支持的事实。</p><p>- 不允许凭空增加数字、实验结果、用户反馈或个人经历。</p><p>- 对原文没有提供的信息，明确标记为未知，而不是补齐。</p><p>- 对生成的主题和要点进行抽样人工检查。</p><p>另外，不要让所有训练输入都包含固定的“主题＋三条要点”格式。如果未来使用场景既包括根据素材写作，也包括根据一句话展开，可以适当设计不同类型的输入，让模型适应真实的使用方式。</p><h3>训练集、验证集和测试集如何划分？</h3><p>可以先采用 8:1:1 作为初始划分比例，但比比例本身更重要的是防止数据泄漏。</p><p>如果同一篇长文被拆成多个片段，而其中一些片段进入训练集、另一些进入测试集，测试结果就可能因为内容高度相似而显得过于乐观。</p><p>更合理的方式是先对文章进行分组，再按组划分数据集。</p><p>例如：</p><p>- 同一篇文章的所有切分片段归为一组。</p><p>- 同一条推文的重复版本归为一组。</p><p>- 高度重复的内容尽量放在同一集合。</p><p>- 相关回复如果共享大量上下文，也要谨慎处理。</p><p>然后以固定随机种子进行分组划分。</p><pre><code>data/
+├── train.jsonl
+├── valid.jsonl
+└── test.jsonl</code></pre><p>训练集用于更新参数，验证集用于观察训练进展和选择检查点，测试集则应尽量保留到最终评估阶段。</p><p>还需要补充一点：验证集和测试集不应该在训练过程中反复用于修改样本。否则，虽然它们没有直接参与梯度更新，仍然可能通过反复调参间接影响模型选择。</p><h3>样本长度与数据量如何确定？</h3><p>原始文章越长，并不意味着训练效果一定越好。</p><p>长文能够提供更丰富的结构信息，但也会消耗更多 token，并增加样本被截断的风险。短推更容易训练，却可能缺乏足够的上下文来展示完整的写作风格。</p><p>建议先统计：</p><p>- 样本总量和去重后的样本量。</p><p>- 短推、回复、长文各自的数量。</p><p>- 每条样本经过 Tokenizer 编码后的长度分布。</p><p>- 重复率和截断率。</p><p>- 训练集与验证集中的主题分布。</p><p>对于长文，不要简单地按照固定 token 数直接切断。优先考虑段落边界、二级标题和语义完整性，同时确保拆分后的样本仍然能够被理解。</p><p>如果一篇长文被拆成多个片段，应当为每个片段提供必要的上下文，并确保同一原文的片段不会跨集合。</p><p>至于具体的数据量，没有一个适用于所有任务的固定答案。几百条高质量样本可以用于小规模实验，但不代表一定能学到稳定、全面的个人风格。应当先建立基线，再根据评估结果决定是否补充数据。</p><hr><h2 id="section-5">04｜LoRA 配置：哪些参数真正值得关注？</h2><p>完成数据准备后，下一步就是配置训练任务。</p><p>建议先检查当前安装的 MLX-LM 版本和对应的配置说明，再创建 YAML 文件。不同版本可能存在参数名称、默认值或行为上的变化，因此不要把某一版本的配置直接当成永久不变的标准。</p><p>本次可以从以下配置思路开始：</p><pre><code>model: "./models/Qwen2.5-1.5B-Instruct"
+train: true
+fine_tune_type: lora
+optimizer: adamw
+
+data: "./data"
+seed: 42
+
+num_layers: 16
+batch_size: 1
+grad_accumulation_steps: 4
+iters: 600
+
+val_batches: -1
+learning_rate: 0.00002
+steps_per_report: 10
+steps_per_eval: 50
+save_every: 100
+
+max_seq_length: 2048
+grad_checkpoint: false
+mask_prompt: true
+
+adapter_path: "./adapters/qwen25-x-writer-v1"
+
+lora_parameters:
+  keys:
+    - "self_attn.q_proj"
+    - "self_attn.v_proj"
+  rank: 8
+  scale: 16.0
+  dropout: 0.05</code></pre><p>这份配置是一个起始实验方案，而不是经过验证后适用于所有数据集的最佳配置。正式运行前，需要确认当前 MLX-LM 版本支持这些字段，并核对 <code>num_layers</code>、梯度累积和训练步数的具体语义。</p><h3>1. &lt;code&gt;num_layers&lt;/code&gt;：在哪些网络层上训练？</h3><p>Qwen2.5-1.5B-Instruct 的模型配置包含 28 个 Transformer 层。</p><p>在支持相应语义的 MLX-LM 配置中，<code>num_layers: 16</code> 表示在指定范围的网络层上应用 LoRA，而不是将模型总层数改成 16 层。</p><p>它控制了训练范围，也会影响可训练参数量和训练行为。实际应用范围应以当前版本的实现为准。</p><h3>2. &lt;code&gt;keys&lt;/code&gt;：选择哪些模块进行微调？</h3><p>示例中选择：</p><pre><code>keys:
+  - "self_attn.q_proj"
+  - "self_attn.v_proj"</code></pre><p>它们分别对应注意力机制中的 Query 和 Value 投影模块。</p><p>只在部分模块上训练，可以减少可训练参数。但不同任务可能需要不同的适配范围，不能简单地认为只训练 Q 和 V 就一定最合适。</p><p>如果效果不理想，可以先检查数据质量和任务定义，再尝试不同的目标模块，并在同一评估集上比较结果。</p><h3>3. &lt;code&gt;rank&lt;/code&gt; 与 &lt;code&gt;scale&lt;/code&gt;：LoRA 的容量和影响程度</h3><p>LoRA 通过低秩矩阵表示权重更新。</p><p><code>rank</code> 决定低秩更新的表达容量。较大的 rank 通常意味着更多可训练参数，但也会增加资源开销，并不保证效果更好。</p><p><code>scale</code> 用于控制 LoRA 增量的缩放。不同实现对缩放方式可能有不同约定，具体应以 MLX-LM 当前版本为准。</p><p>对于入门实验，可以先固定一组参数，避免一次改变太多变量。等基线实验完成后，再通过小规模对照实验判断是否值得调整。</p><h3>4. &lt;code&gt;iters&lt;/code&gt; 与梯度累积：不要只看训练步数</h3><p><code>iters: 600</code> 表示配置的训练迭代数，但训练迭代数、梯度累积次数和实际参数更新次数不是同一个概念。</p><p>当 <code>batch_size: 1</code>、<code>grad_accumulation_steps: 4</code> 时，需要根据当前版本的训练循环实现，确认每次迭代是否执行参数更新，以及梯度累积具体如何生效。</p><p>此外，训练集有多少条样本、每条样本有多长，也会影响训练期间实际接触到的数据量。</p><p>因此，不应该只通过“600 步”就断言模型完整看过训练集多少遍。更可靠的做法是记录实际训练日志，并结合样本数、批次大小、梯度累积机制和训练实现进行计算。</p><h3>5. &lt;code&gt;learning_rate&lt;/code&gt;：为什么不能越大越好？</h3><p>学习率决定每次参数更新的幅度。</p><p>学习率太大，可能让模型在训练集上的损失快速下降，却导致生成质量不稳定，甚至破坏原有能力；学习率太小，则可能需要更多训练时间才能产生明显变化。</p><p><code>0.00002</code> 可以作为一次尝试的起点，但是否合适，应当结合训练损失、验证损失和实际生成结果判断。</p><h3>6. &lt;code&gt;mask_prompt&lt;/code&gt; 与 &lt;code&gt;max_seq_length&lt;/code&gt;</h3><p><code>mask_prompt: true</code> 用于控制是否在提示部分计算训练损失，具体行为应以当前版本实现为准。对于指令微调，通常希望重点优化模型生成目标回答的能力。</p><p><code>max_seq_length: 2048</code> 则限制单条训练样本的序列长度。超过上限时，样本可能被截断，因此必须提前检查 Tokenizer 处理后的真实长度。</p><p>配置完成后，建议将本次实验的 YAML 文件单独保存，不要在实验过程中直接覆盖所有历史配置。</p><hr><h2 id="section-6">05｜正式训练之前，先做一次小规模实验</h2><p>第一次运行不建议直接执行完整的训练计划。</p><p>更稳妥的方式是先做一次短训练，验证数据格式、模型加载、训练参数和保存流程都正常。</p><h3>先执行冒烟测试</h3><p>创建独立的测试输出目录：</p><pre><code>uv run mlx_lm.lora \
+  --config configs/qwen25-15b-lora.yaml \
+  --adapter-path ./adapters/smoke-test \
+  --iters 20</code></pre><p>这里使用独立的 Adapter 路径，是为了避免测试结果覆盖正式训练产物。</p><p>如果出现错误，优先排查：</p><p>- 模型目录是否完整。</p><p>- JSONL 是否每行都是合法 JSON。</p><p>- <code>messages</code> 中的角色与字段是否符合工具要求。</p><p>- 训练样本是否超过长度限制。</p><p>- 当前 MLX-LM 版本是否支持配置中的参数。</p><p>- 磁盘空间和运行内存是否足够。</p><p>冒烟测试通过，只说明训练链路基本可运行，不代表模型已经学会目标风格。</p><h3>再执行正式训练</h3><p>确认短训练没有问题后，再运行正式配置：</p><pre><code>uv run mlx_lm.lora \
+  --config configs/qwen25-15b-lora.yaml</code></pre><p>训练过程中，建议重点观察以下信息：</p><p><strong>训练损失（Train Loss）</strong>：反映模型在训练数据上的优化情况。持续下降通常说明模型正在拟合训练样本，但不能直接证明生成质量提高。</p><p><strong>验证损失（Validation Loss）</strong>：用于观察模型在未参与参数更新的数据上的表现。如果训练损失继续下降，而验证损失持续上升，就需要检查是否出现过拟合。</p><p><strong>训练速度和资源占用</strong>：有助于判断当前配置是否适合本机硬件，以及是否需要调整序列长度、批次设置或检查点策略。</p><p><strong>检查点保存记录</strong>：确认训练过程中的 Adapter 能够正常保存，必要时可以回到较早的检查点。</p><p>不要把某一个固定步数当成所有数据集的最佳停止点。更合理的方式是根据验证趋势、生成结果和任务需求综合判断。</p><h3>为什么训练损失下降，不代表模型更好？</h3><p>假设某次实验出现以下情况：</p><p>- 训练损失不断下降。</p><p>- 验证损失在一段时间后不再改善。</p><p>- 生成结果开始频繁复用训练数据中的句式。</p><p>- 面对不同主题时，模型仍然输出高度相似的结构。</p><p>这时即使继续训练能够降低训练损失，也不一定值得。</p><p>模型微调的目标不是把训练样本背得越来越熟，而是希望它能够将样本中有价值的规律迁移到新任务中。</p><p>因此，验证损失只是一个参考指标。真正的写作风格微调还需要专门的生成质量评估。</p><hr><h2 id="section-7">06｜如何判断微调有没有效果？</h2><p>这是整个项目中最值得认真做的一步。</p><p>很多教程会在训练完成后展示一条生成结果，然后凭感觉说模型变好了。但如果没有统一的输入和评价标准，就很难区分真实改进与随机采样带来的差异。</p><h3>建立固定的评估题集</h3><p>建议从未参与训练的数据中准备一组评估题，覆盖不同写作场景。</p><div class="feishu-table-wrap"><table><tr><th>评估维度</th><th>测试任务</th><th>关注点</th></tr><tr><td>短推写作</td><td>根据技术主题生成短推</td><td>开头、节奏、自然度</td></tr><tr><td>回复写作</td><td>针对给定观点进行回复</td><td>是否切题、是否像真实交流</td></tr><tr><td>长文写作</td><td>根据事实素材展开文章</td><td>结构、逻辑、段落衔接</td></tr><tr><td>风格迁移</td><td>同一主题使用不同表达要求</td><td>是否形成可识别的表达习惯</td></tr><tr><td>事实约束</td><td>根据有限素材撰写内容</td><td>是否添加未经提供的事实</td></tr><tr><td>泛化能力</td><td>使用未见过的主题进行写作</td><td>是否只会复现训练样本</td></tr></table></div><p>评估题集应尽量避免与训练集中的文章高度重复，否则可能高估模型的真实能力。</p><h3>保证对比条件一致</h3><p>对比基础模型与微调模型时，应尽量统一：</p><p>- System Prompt。</p><p>- 用户输入和事实素材。</p><p>- 最大生成长度。</p><p>- Temperature、Top-p 等采样参数。</p><p>- 随机种子。</p><p>- 评估样本集合。</p><p>同时保存每个版本的原始输出，避免只挑选看起来最好的几条结果。</p><h3>不要只用 Loss 判断写作质量</h3><p>对于语言模型而言，Loss 主要衡量模型对目标 token 的预测表现。它能够帮助我们了解模型对测试文本的拟合程度，但无法完整衡量一篇文章是否自然、有说服力，或者是否符合个人风格。</p><p>可以增加人工评分，采用 1—5 分的尺度，分别评价：</p><p>- 语言自然度。</p><p>- 个人风格一致性。</p><p>- 事实准确性。</p><p>- 结构与可读性。</p><p>- 指令遵循程度。</p><p>最好让评审在不知道文本来自哪个模型的情况下进行评分，降低主观预期的影响。</p><p>如果条件允许，还可以增加同一评估题上的盲测偏好比较，让评审选择更符合目标风格的结果，并记录分歧。</p><h3>如何解释评估结果？</h3><p>如果微调模型在风格一致性上提高，但事实准确性下降，就说明它可能学到了一部分表达规律，却没有满足全部目标。</p><p>如果训练损失明显改善，但人工评分没有变化，则需要检查训练数据是否真正体现了希望学习的风格，或者模型是否需要更多有区分度的样本。</p><p>如果短推效果不错，而长文表现变差，也不一定是训练失败，可能是训练数据类型分布不均衡，或者当前模型容量和训练设置更适合短文本任务。</p><p><strong>真正有价值的结论，不是“微调一定有效”，而是能够说明模型在哪些任务上改善了、在哪些任务上没有改善，以及下一轮应该调整什么。</strong></p><hr><h2 id="section-8">07｜融合模型：让 Adapter 变成独立可加载的权重</h2><p>完成训练和评估后，如果确认当前 Adapter 的效果值得保留，就可以考虑将它与基础模型融合。</p><p>在 MLX-LM 中，可以使用：</p><pre><code>uv run mlx_lm.fuse \
+  --model ./models/Qwen2.5-1.5B-Instruct \
+  --adapter-path ./adapters/qwen25-x-writer-v1 \
+  --save-path ./models/Qwen2.5-1.5B-X-Writer-v1</code></pre><p>执行前应确认正式 Adapter 路径存在，并核对当前版本的融合命令参数。</p><p>融合后的模型会保存到指定目录，便于后续独立加载和部署。</p><p>这里需要理解一个关键区别：<strong>融合不是重新训练，也不会凭空产生新的学习成果。</strong> 它只是将 Adapter 学到的权重增量合并到基础模型中，方便后续使用。</p><p>融合后仍然应该进行一次完整验证，包括：</p><p>- 模型能否正常加载。</p><p>- 相同测试输入下的输出是否合理。</p><p>- 生成效果是否与使用 Adapter 时一致。</p><p>- 模型目录中的配置和 Tokenizer 文件是否齐全。</p><p>训练实验期间，建议同时保留基础模型、Adapter、配置文件、数据版本和依赖锁定文件，以便回滚和复现。</p><hr><h2 id="section-9">08｜上传 Hugging Face：把自己的模型整理成可复现的项目</h2><p>如果希望将模型分享给其他人，可以考虑发布到 Hugging Face。</p><p>但在公开发布之前，需要先确认基础模型许可证是否允许相应的分发方式，并检查训练数据是否包含不应公开的个人信息、受限内容或其他不适合发布的素材。</p><h3>准备模型说明文档</h3><p>模型仓库中的 README 通常也承担 Model Card 的作用。建议至少说明：</p><p>- 模型名称与基础模型来源。</p><p>- 微调的目标和适用任务。</p><p>- 训练数据的来源、筛选方式和大致构成。</p><p>- 微调方法与关键配置。</p><p>- 评估方法和实际测试结果。</p><p>- 已知限制和不适用场景。</p><p>- 许可证与使用注意事项。</p><p>如果没有真实评估结果，就不要为了让模型卡看起来完整而编造分数。可以明确标注暂未评估，并在后续补充。</p><h3>登录并创建仓库</h3><p>安装并配置好 Hugging Face CLI 后，可以使用：</p><pre><code>hf auth login</code></pre><p>登录成功后，创建模型仓库：</p><pre><code>hf repos create 你的用户名/Qwen2.5-1.5B-X-Writer-v1</code></pre><p>具体命令选项应以当前 Hugging Face CLI 版本为准。</p><h3>上传融合模型</h3><pre><code>hf upload 你的用户名/Qwen2.5-1.5B-X-Writer-v1 \
+  ./models/Qwen2.5-1.5B-X-Writer-v1 . \
+  --commit-message "Upload Qwen2.5-1.5B-X-Writer-v1"</code></pre><p>如果上传过程中发生中断，不要假设所有客户端和服务端版本都会以相同方式自动续传，应根据 CLI 的实际提示检查仓库状态，再决定是否重试。</p><p>模型发布后，还应从仓库重新下载或使用标准加载方式进行验证，确保其他人可以按文档复现基本推理流程。</p><hr><h2 id="section-10">09｜把整个项目串起来：一次微调实验真正需要什么？</h2><p>回顾整个流程，会发现训练命令其实只是其中的一部分。</p><p>一次相对完整的个人写作模型实验，需要经历以下几个阶段：</p><p><strong>第一阶段：明确目标。</strong> 先确定希望改善的是写作风格、任务遵循、结构组织，还是专业领域的特定行为。目标越模糊，后续越难判断是否有效。</p><p><strong>第二阶段：建立基线。</strong> 先用基础模型完成固定评估题，记录原始输出，避免训练结束后只能凭印象进行比较。</p><p><strong>第三阶段：准备数据。</strong> 从原始材料中筛选高质量样本，建立统一的任务格式，去重并分组划分训练集、验证集和测试集。</p><p><strong>第四阶段：开展实验。</strong> 先做冒烟测试，再训练 Adapter，持续观察训练损失、验证损失和资源使用情况。</p><p><strong>第五阶段：评估效果。</strong> 同时使用定量指标和人工盲测，判断模型是否真正改善了目标任务，而不是仅仅记住训练文本。</p><p><strong>第六阶段：部署与迭代。</strong> 保留表现最好的版本，根据评估中暴露的问题调整数据和参数，必要时融合模型并发布。</p><p>如果将这套流程放到 AI 产品开发中，它其实也很像一个小型的模型产品迭代闭环：定义目标、准备数据、训练模型、验证效果、交付使用，再根据反馈继续优化。</p><p>最后想强调的是，微调并不是解决所有大模型问题的万能方案。</p><p>如果问题来自知识更新，就应该考虑知识库和检索；如果问题来自工具使用流程，可以考虑 Skill、工作流或 Agent 编排；如果问题来自特定任务上的稳定行为和表达习惯，再评估微调是否值得投入。</p><p>而对于个人写作模型，最重要的也不是训练出一个听起来很厉害的模型，而是能够通过一套可复现的实验，逐步回答三个问题：<strong>它学到了什么？它在哪些场景下更好？我们如何证明这种改善确实存在？</strong></p><p>当你能回答这三个问题时，你就不只是跑通了一次 LoRA 命令，而是真正理解了从基础模型到专用模型的基本工程过程。</p><p><strong>不从零训练模型，也不只是写 Prompt，带你理解数据准备、LoRA 微调、效果评估和模型部署的完整链路。</strong></p><figure><a class="original-image" href="/assets/original/qwen-writing-31537b366378b4bc.png" aria-label="查看原图：09｜把整个项目串起来：一次微调实验真正需要什么？ · 配图"><img src="/assets/original/qwen-writing-31537b366378b4bc.png" alt="09｜把整个项目串起来：一次微调实验真正需要什么？ · 配图" width="1199" height="1280" loading="lazy"></a></figure>
+</div>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/llm-inference-optimization/">大模型推理优化：6 种核心技术</a></li><li><a href="/notes/model-selection/">技术方案预判与 AI 模型选型</a></li><li><a href="/notes/claude-code-harness/">拆解 Claude Code 的 harness 设计</a></li><li><a href="/notes/codex-harness/">拆解 Codex 的 harness 设计</a></li></ul></section>
+    </article>
+  </div>
+</main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a href="/" class="footer-brand">Longchao 技术笔记</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+  </div></footer>
+  <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
+</body>
+</html>

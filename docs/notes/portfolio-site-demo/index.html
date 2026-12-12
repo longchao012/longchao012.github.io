@@ -10,64 +10,85 @@
   <meta property="og:description" content="用需求、页面视觉与完整 Demo 说明个人作品集网站的搭建和验收。">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://jczai.com/notes/portfolio-site-demo/">
+  <meta property="og:image" content="https://jczai.com/assets/covers/portfolio-site-demo.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://jczai.com/notes/portfolio-site-demo/">
   <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=14">
+  <link rel="stylesheet" href="/assets/site.css?v=15">
+  <link rel="stylesheet" href="/assets/experience.css?v=1">
+  <script src="/assets/theme.js"></script>
+  <script defer src="/assets/reader.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
     <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
     <nav aria-label="主导航">
+      <a class="nav-practice" href="/#practice">工程实践</a>
       <a href="/#notes">技术笔记</a>
+      <a href="/lab/">实验室</a>
       <a href="/simulator/">沟通模拟器</a>
       <a class="nav-about" href="/#about">关于</a>
       <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
+      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
     </nav>
   </div></header>
   <main id="main" class="shell note-page">
+  <div id="reading-progress" aria-hidden="true"></div>
   <a class="back-link" href="/#notes">返回技术笔记</a>
+  <button class="text-link" id="resume" hidden>继续上次阅读</button>
   <header class="note-header">
     <span class="tag projects">项目案例</span>
     <h1>AI 产品经理个人作品集网站Demo示例</h1>
     <p class="note-byline">Longchao</p>
   </header>
   <div class="reading-layout">
-    <aside class="toc"><nav aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li><a href="#section-1">1.项目背景​</a></li><li><a href="#section-2">2.产品需求设计​</a></li><li><a href="#section-3">3.页面视觉设计​</a></li><li><a href="#section-4">4.完整 Demo 代码​</a></li><li><a href="#section-5">5.Demo 验收标准​</a></li></ul></nav></aside>
+    <aside class="toc"><nav aria-label="本页目录"><details open><summary>本页目录</summary><ul><li><a href="#section-1">1.项目背景</a></li><li><a href="#section-2">2.产品需求设计</a></li><li><a href="#section-3">3.页面视觉设计</a></li><li><a href="#section-4">4.完整 Demo 代码</a></li><li><a href="#section-5">5.Demo 验收标准</a></li></ul></details></nav></aside>
+    <button id="toc-toggle" hidden>目录</button>
     <article class="prose" aria-label="AI 产品经理个人作品集网站Demo示例">
-      <div class="original-content"><h2 id="section-1">1.<strong>项目背景</strong>​</h2>
-<p>我们需要为一名 AI 产品经理制作个人作品集网站。传统简历主要以文字形式展示个人经历，但对于 AI 产品经理来说，仅仅列出岗位职责，很难体现实际项目能力。​</p>
-<p>例如：​</p>
-<ul><li>•是否参与过企业级 RAG 知识库项目？​</li></ul>
-<ul><li>•是否具备 Agent 产品设计经验？​</li></ul>
-<ul><li>•是否理解 MCP、Skills 和工具调用？​</li></ul>
-<ul><li>•是否有从需求分析到产品交付的完整实践？​</li></ul>
-<p>因此，这个网站不只是一个在线简历，而是一个能够系统展示个人能力和项目成果的数字作品集。​</p>
-<p><strong>项目目标：</strong> 让访问者在 1～3 分钟内了解个人定位、专业能力和代表项目，并且能够进一步查看项目详情。​</p>
-<h2 id="section-2">2.<strong>产品需求设计</strong>​</h2>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/portfolio-site-demo-314dc83cb4b6a67b.png" aria-label="查看原图：Sheet"><img src="/assets/original/portfolio-site-demo-314dc83cb4b6a67b.png" alt="Sheet" width="590" height="222" loading="lazy"></a></figure>
-<h3><strong>核心交互设计</strong>​</h3>
-<ol><li>1.顶部导航点击后，自动跳转至对应板块。​</li></ol>
-<ol><li>2.项目卡片支持查看项目详情。​</li></ol>
-<ol><li>3.技能标签以分类形式展示。​</li></ol>
-<ol><li>4.联系邮箱支持点击复制。​</li></ol>
-<ol><li>5.页面支持电脑、平板和手机访问。​</li></ol>
-<h2 id="section-3">3.<strong>页面视觉设计</strong>​</h2>
-<a class="original-image" href="/assets/original/portfolio-site-demo-6747db1c84081b70.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/portfolio-site-demo-6747db1c84081b70.png" alt="飞书文档 - 图片" width="1280" height="960" loading="lazy"></a>
-<a class="original-image" href="/assets/original/portfolio-site-demo-1740cd412cf60db7.png" aria-label="查看原图：飞书文档 - 图片"><img src="/assets/original/portfolio-site-demo-1740cd412cf60db7.png" alt="飞书文档 - 图片" width="1280" height="720" loading="lazy"></a>
-<p>整体采用白色背景、深蓝色作为强调色，避免过多装饰。​</p>
-<p>首页采用左右分栏布局，左侧展示个人介绍，右侧展示个人照片；项目区域使用卡片式布局，突出项目名称、业务场景和核心成果。​</p>
-<h2 id="section-4">4.<strong>完整 Demo 代码</strong>​</h2>
-<p>下面使用原生 HTML、CSS 和 JavaScript 实现一个单文件版本，不需要安装框架，也不需要数据库。​</p>
-<p>将代码保存为 <code>index.html</code>，双击即可在浏览器中预览。​</p>
-<pre><code>代码块​XML​&lt;!DOCTYPE html&gt;​&lt;html lang="zh-CN"&gt;​&lt;head&gt;​&lt;meta charset="UTF-8"&gt;​&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;​&lt;title&gt;AI Product Manager | 个人作品集&lt;/title&gt;​&lt;style&gt;​*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}​:root{--blue:#315fce;--dark:#18243b;--muted:#69758a;--bg:#f7f9fc}​body{font-family:Arial,"Microsoft YaHei",sans-serif;color:var(--dark);background:white;line-height:1.7}​nav{position:sticky;top:0;background:rgba(255,255,255,.95);border-bottom:1px solid #e9edf3;padding:16px 7%;display:flex;justify-content:space-between;align-items:center;z-index:10}​</code></pre>
-<blockquote><p>​说明：这是可运行的基础 Demo，头像使用占位符，项目、工作经历和邮箱均为演示数据。正式使用前需要替换成真实内容。部分浏览器在 file:// 环境下可能限制剪贴板功能，建议通过本地 HTTP 服务测试。​​</p></blockquote>
-<h2 id="section-5">5.<strong>Demo 验收标准</strong>​</h2>
+      <div class="original-content"><h2 id="section-1">1.<strong>项目背景</strong></h2>
+<p>我们需要为一名 AI 产品经理制作个人作品集网站。传统简历主要以文字形式展示个人经历，但对于 AI 产品经理来说，仅仅列出岗位职责，很难体现实际项目能力。</p>
+<p>例如：</p>
+<ul><li>是否参与过企业级 RAG 知识库项目？</li></ul>
+<ul><li>是否具备 Agent 产品设计经验？</li></ul>
+<ul><li>是否理解 MCP、Skills 和工具调用？</li></ul>
+<ul><li>是否有从需求分析到产品交付的完整实践？</li></ul>
+<p>因此，这个网站不只是一个在线简历，而是一个能够系统展示个人能力和项目成果的数字作品集。</p>
+<p><strong>项目目标：</strong> 让访问者在 1～3 分钟内了解个人定位、专业能力和代表项目，并且能够进一步查看项目详情。</p>
+<h2 id="section-2">2.<strong>产品需求设计</strong></h2>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/portfolio-site-demo-314dc83cb4b6a67b.png" aria-label="查看原图：2.产品需求设计 · 配图"><img src="/assets/original/portfolio-site-demo-314dc83cb4b6a67b.png" alt="2.产品需求设计 · 配图" width="590" height="222" loading="lazy"></a></figure>
+<h3><strong>核心交互设计</strong></h3>
+<ol start="1"><li>顶部导航点击后，自动跳转至对应板块。</li></ol>
+<ol start="2"><li>项目卡片支持查看项目详情。</li></ol>
+<ol start="3"><li>技能标签以分类形式展示。</li></ol>
+<ol start="4"><li>联系邮箱支持点击复制。</li></ol>
+<ol start="5"><li>页面支持电脑、平板和手机访问。</li></ol>
+<h2 id="section-3">3.<strong>页面视觉设计</strong></h2>
+<a class="original-image" href="/assets/original/portfolio-site-demo-6747db1c84081b70.png" aria-label="查看原图：3.页面视觉设计 · 配图"><img src="/assets/original/portfolio-site-demo-6747db1c84081b70.png" alt="3.页面视觉设计 · 配图" width="1280" height="960" loading="lazy"></a>
+<a class="original-image" href="/assets/original/portfolio-site-demo-1740cd412cf60db7.png" aria-label="查看原图：3.页面视觉设计 · 配图"><img src="/assets/original/portfolio-site-demo-1740cd412cf60db7.png" alt="3.页面视觉设计 · 配图" width="1280" height="720" loading="lazy"></a>
+<p>整体采用白色背景、深蓝色作为强调色，避免过多装饰。</p>
+<p>首页采用左右分栏布局，左侧展示个人介绍，右侧展示个人照片；项目区域使用卡片式布局，突出项目名称、业务场景和核心成果。</p>
+<h2 id="section-4">4.<strong>完整 Demo 代码</strong></h2>
+<p>下面使用原生 HTML、CSS 和 JavaScript 实现一个单文件版本，不需要安装框架，也不需要数据库。</p>
+<p>将代码保存为 <code>index.html</code>，双击即可在浏览器中预览。</p>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+&lt;meta charset="UTF-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+&lt;title&gt;AI Product Manager | 个人作品集&lt;/title&gt;
+&lt;style&gt;
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+:root{--blue:#315fce;--dark:#18243b;--muted:#69758a;--bg:#f7f9fc}
+body{font-family:Arial,"Microsoft YaHei",sans-serif;color:var(--dark);background:white;line-height:1.7}
+nav{position:sticky;top:0;background:rgba(255,255,255,.95);border-bottom:1px solid #e9edf3;padding:16px 7%;display:flex;justify-content:space-between;align-items:center;z-index:10}</code></pre>
+<blockquote><p>说明：这是可运行的基础 Demo，头像使用占位符，项目、工作经历和邮箱均为演示数据。正式使用前需要替换成真实内容。部分浏览器在 file:// 环境下可能限制剪贴板功能，建议通过本地 HTTP 服务测试。</p></blockquote>
+<h2 id="section-5">5.<strong>Demo 验收标准</strong></h2>
 <p>本文暂未被其它文档引用</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/portfolio-site-demo-d69d37c807b98a3d.png" aria-label="查看原图：Sheet"><img src="/assets/original/portfolio-site-demo-d69d37c807b98a3d.png" alt="Sheet" width="589" height="218" loading="lazy"></a></figure>
-<p>这个 Demo 的价值在于：读者不仅能看到页面效果，还能直接获得一个可运行的网页，并在此基础上继续让 AI 修改。​</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/portfolio-site-demo-d69d37c807b98a3d.png" aria-label="查看原图：5.Demo 验收标准 · 配图"><img src="/assets/original/portfolio-site-demo-d69d37c807b98a3d.png" alt="5.Demo 验收标准 · 配图" width="589" height="218" loading="lazy"></a></figure>
+<p>这个 Demo 的价值在于：读者不仅能看到页面效果，还能直接获得一个可运行的网页，并在此基础上继续让 AI 修改。</p>
 </div>
-      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/enterprise-agent-build/">搭建一个企业级 Agent（已落地）</a></li><li><a href="/notes/ai-digital-workforce/">企业 AI 数字员工系统</a></li><li><a href="/notes/customer-support-agent/">企业内部业务支持 Agent</a></li><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/product-knowledge-navigation/">AI 产品经理知识库导航系统</a></li></ul></section>
+      <section class="related" aria-label="相关笔记"><strong>相关笔记</strong><ul><li><a href="/notes/ai-requirements-review/">AI 产品需求评审助手</a></li><li><a href="/notes/product-knowledge-navigation/">AI 产品经理知识库导航系统</a></li><li><a href="/notes/requirements-delivery/">需求表达与文档交付</a></li><li><a href="/notes/enterprise-agent-build/">搭建一个企业级 Agent（已落地）</a></li></ul></section>
     </article>
   </div>
 </main>
@@ -75,5 +96,6 @@
     <a href="/" class="footer-brand">Longchao 技术笔记</a>
     <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
   </div></footer>
+  <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
 </body>
 </html>

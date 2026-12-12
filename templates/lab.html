@@ -1,0 +1,68 @@
+<main class="shell lab" id="main">
+  <h1>交互实验室</h1>
+  <nav class="lab-tabs" aria-label="选择实验">
+    <a href="#agent">Agent 执行</a><a href="#rag">RAG 检索</a><a href="#rpa">RPA 对账</a>
+    <a href="#architecture">架构图</a><a href="#choice">方案选型</a><a href="#cost">成本估算</a>
+    <a href="/simulator/">项目沟通模拟器 ↗</a>
+  </nav>
+  <noscript>请开启 JavaScript 运行交互实验。</noscript>
+  <section class="lab-panel" id="trace" hidden>
+    <h2 id="trace-title"></h2>
+    <p id="trace-desc"></p>
+    <div class="lab-form">
+      <label><span id="setting-label"></span><select id="setting"></select></label>
+      <button class="button primary" id="run">开始演示</button>
+      <button class="button secondary" id="step">下一步</button>
+      <button class="text-link" id="reset">重置</button>
+    </div>
+    <div class="trace-grid">
+      <ol id="timeline"></ol>
+      <div class="console" aria-live="polite">
+        <div class="console-head">执行记录 <span id="counter"></span></div>
+        <div id="events"></div>
+      </div>
+    </div>
+    <a class="text-link further" id="further"></a>
+  </section>
+  <section class="lab-panel" id="architecture-panel" hidden>
+    <h2>企业 Agent 的执行边界</h2>
+    <p>切换模块，追踪一份采购分析申请怎样经过审批、执行和归档。</p>
+    <div class="trace-grid architecture">
+      <div class="diagram">
+        <button>业务工作区</button><span>↓ 提交任务</span>
+        <button>控制面</button><span>↓ 派发受限任务</span>
+        <button>隔离沙箱</button><span>↓ 申请访问</span>
+        <button>凭据代理</button><span>↓ 只读查询</span>
+        <button>业务系统</button>
+      </div>
+      <section class="arch-info" aria-live="polite"><h3></h3><dl></dl></section>
+    </div>
+    <a class="text-link further" href="/notes/agent-platform/">阅读企业级 Agent 平台架构设计 →</a>
+  </section>
+  <section class="lab-panel" id="choice-panel" hidden>
+    <h2>这段流程适合怎样做自动化？</h2>
+    <p>选一段具体流程来判断。建议依据规则稳定性、接口条件和操作风险生成。</p>
+    <form class="lab-form" id="choice-form">
+      <label>判断方式<select name="logic"><option value="rules">规则确定</option><option value="text">理解文本或图片</option><option value="plan">需动态选择工具和步骤</option></select></label>
+      <label>系统接口<select name="api"><option value="yes">有可用接口</option><option value="no">只能操作界面</option></select></label>
+      <label>操作影响<select name="impact"><option value="low">只读或生成草稿</option><option value="high">涉及写入、审批或资金</option></select></label>
+    </form>
+    <div class="result" aria-live="polite"><h3></h3><p></p><p></p></div>
+    <a class="text-link further" href="/notes/rpa-selection/">阅读 RPA 流程选型笔记 →</a>
+  </section>
+  <section class="lab-panel" id="cost-panel" hidden>
+    <h2>模型调用成本估算</h2>
+    <p>按人民币每百万 Token 的单价计费。初始数值仅作演示，可填入自己的账单价格。</p>
+    <form class="lab-form" id="cost-form">
+      <label>日请求量<input name="requests" type="number" min="0" step="1" value="1000" required></label>
+      <label>单次输入 Token<input name="input" type="number" min="0" step="1" value="2400" required></label>
+      <label>单次输出 Token<input name="output" type="number" min="0" step="1" value="600" required></label>
+      <label>输入单价（元）<input name="inPrice" type="number" min="0" step="any" value="2" required></label>
+      <label>输出单价（元）<input name="outPrice" type="number" min="0" step="any" value="8" required></label>
+    </form>
+    <div class="result" aria-live="polite"><h3></h3><p></p><p></p></div>
+    <p>估算按每日相同用量计算，未计入缓存折扣、工具、检索与基础设施费用。</p>
+    <a class="text-link further" href="/notes/llm-inference-optimization/">阅读大模型推理优化笔记 →</a>
+  </section>
+</main>
+<script src="/assets/lab.js" defer></script>

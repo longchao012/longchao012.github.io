@@ -1,145 +1,145 @@
-<h2 id="section-1">一、为什么需要大模型推理优化？​</h2>
-<p>在企业 AI 项目中，大模型的推理能力直接影响系统的响应速度、并发处理能力和运行成本。​</p>
-<p>以企业智能客服、企业知识库和 AI Agent 为例，当用户数量增加、上下文变长或任务复杂度提升时，模型推理可能出现响应延迟增加、GPU 显存占用过高、吞吐量下降以及推理成本上升等问题。​</p>
-<p>因此，大模型应用不仅需要关注模型本身的能力，还需要通过推理优化技术提升系统的整体运行效率。​</p>
-<p>大模型推理优化主要围绕三个方向展开：​</p>
-<ul><li>•<strong>降低延迟</strong>：减少模型生成答案所需的时间，改善用户交互体验。​</li></ul>
-<ul><li>•<strong>降低成本</strong>：减少显存占用和 GPU 计算资源消耗。​</li></ul>
-<ul><li>•<strong>提升吞吐量</strong>：在相同硬件资源下处理更多请求，提高资源利用率。​</li></ul>
-<p>常见的推理优化技术包括 KV Cache、Prefix Caching、Quantization、FlashAttention、Speculative Decoding 和 Continuous Batching。​</p>
-<h2 id="section-2">二、六种核心推理优化技术​</h2>
-<h3>1.KV Cache：键值缓存​</h3>
-<p><strong>核心目标：避免重复计算历史 Token 的注意力结果。</strong>​</p>
-<p>在 Transformer 模型的自回归生成过程中，模型每生成一个新 Token，都需要结合前面已经生成的 Token 进行注意力计算。​</p>
-<p>如果每次生成新 Token 时都重新计算历史 Token 对应的 Key 和 Value，不仅会产生大量重复计算，还会增加推理延迟。​</p>
-<p>KV Cache 的核心思路是：将历史 Token 在注意力计算过程中产生的 Key（K）和 Value（V）缓存起来，生成新 Token 时直接读取历史缓存，只计算当前新增 Token 对应的 K、V。​</p>
-<p><strong>基本执行流程：</strong>​</p>
-<ol><li>1.用户输入 Prompt，模型开始进行 Prefill（预填充）计算。​</li></ol>
-<ol><li>2.模型计算各层注意力机制中的 K、V。​</li></ol>
-<ol><li>3.将历史 Token 对应的 K、V 保存到缓存中。​</li></ol>
-<ol><li>4.模型生成新 Token 时，只计算新增 Token 的 K、V。​</li></ol>
-<ol><li>5.读取历史 KV Cache，完成当前 Token 的注意力计算。​</li></ol>
-<ol><li>6.持续更新缓存，直到生成结束。​</li></ol>
-<p>KV Cache 可以显著减少自回归解码阶段的重复计算，但缓存本身需要占用 GPU 显存。当上下文长度和并发请求数量增加时，KV Cache 也可能成为显存瓶颈。​</p>
-<p><strong>FDE 项目应用：</strong>​</p>
-<p>在企业智能客服中，如果用户与 Agent 进行多轮对话，模型需要持续理解此前的对话内容。KV Cache 可以复用当前请求中已经计算过的历史上下文，减少重复计算，提高连续对话时的生成效率。​</p>
-<h3>2.Prefix Caching：前缀缓存​</h3>
-<p><strong>核心目标：复用不同请求中相同前缀的计算结果。</strong>​</p>
+<h2 id="section-1">一、为什么需要大模型推理优化？</h2>
+<p>在企业 AI 项目中，大模型的推理能力直接影响系统的响应速度、并发处理能力和运行成本。</p>
+<p>以企业智能客服、企业知识库和 AI Agent 为例，当用户数量增加、上下文变长或任务复杂度提升时，模型推理可能出现响应延迟增加、GPU 显存占用过高、吞吐量下降以及推理成本上升等问题。</p>
+<p>因此，大模型应用不仅需要关注模型本身的能力，还需要通过推理优化技术提升系统的整体运行效率。</p>
+<p>大模型推理优化主要围绕三个方向展开：</p>
+<ul><li><strong>降低延迟</strong>：减少模型生成答案所需的时间，改善用户交互体验。</li></ul>
+<ul><li><strong>降低成本</strong>：减少显存占用和 GPU 计算资源消耗。</li></ul>
+<ul><li><strong>提升吞吐量</strong>：在相同硬件资源下处理更多请求，提高资源利用率。</li></ul>
+<p>常见的推理优化技术包括 KV Cache、Prefix Caching、Quantization、FlashAttention、Speculative Decoding 和 Continuous Batching。</p>
+<h2 id="section-2">二、六种核心推理优化技术</h2>
+<h3>1.KV Cache：键值缓存</h3>
+<p><strong>核心目标：避免重复计算历史 Token 的注意力结果。</strong></p>
+<p>在 Transformer 模型的自回归生成过程中，模型每生成一个新 Token，都需要结合前面已经生成的 Token 进行注意力计算。</p>
+<p>如果每次生成新 Token 时都重新计算历史 Token 对应的 Key 和 Value，不仅会产生大量重复计算，还会增加推理延迟。</p>
+<p>KV Cache 的核心思路是：将历史 Token 在注意力计算过程中产生的 Key（K）和 Value（V）缓存起来，生成新 Token 时直接读取历史缓存，只计算当前新增 Token 对应的 K、V。</p>
+<p><strong>基本执行流程：</strong></p>
+<ol start="1"><li>用户输入 Prompt，模型开始进行 Prefill（预填充）计算。</li></ol>
+<ol start="2"><li>模型计算各层注意力机制中的 K、V。</li></ol>
+<ol start="3"><li>将历史 Token 对应的 K、V 保存到缓存中。</li></ol>
+<ol start="4"><li>模型生成新 Token 时，只计算新增 Token 的 K、V。</li></ol>
+<ol start="5"><li>读取历史 KV Cache，完成当前 Token 的注意力计算。</li></ol>
+<ol start="6"><li>持续更新缓存，直到生成结束。</li></ol>
+<p>KV Cache 可以显著减少自回归解码阶段的重复计算，但缓存本身需要占用 GPU 显存。当上下文长度和并发请求数量增加时，KV Cache 也可能成为显存瓶颈。</p>
+<p><strong>FDE 项目应用：</strong></p>
+<p>在企业智能客服中，如果用户与 Agent 进行多轮对话，模型需要持续理解此前的对话内容。KV Cache 可以复用当前请求中已经计算过的历史上下文，减少重复计算，提高连续对话时的生成效率。</p>
+<h3>2.Prefix Caching：前缀缓存</h3>
+<p><strong>核心目标：复用不同请求中相同前缀的计算结果。</strong></p>
 <p>本文暂未被其它文档引用</p>
-<p>Prefix Caching 与 KV Cache 都涉及 K、V 缓存，但两者解决的问题不同。​</p>
-<p>KV Cache 主要解决单次请求内部历史 Token 的重复计算问题，而 Prefix Caching 主要解决多个请求之间公共前缀的重复计算问题。​</p>
-<p>例如，企业智能客服系统中，每次请求都可能携带相同的系统提示词：​</p>
-<ul><li>•Agent 角色定义​</li></ul>
-<ul><li>•企业业务规则​</li></ul>
-<ul><li>•安全约束​</li></ul>
-<ul><li>•通用任务指令​</li></ul>
-<p>这些内容在不同请求之间高度重复。如果每次都重新进行 Prefill 计算，就会产生不必要的计算开销。​</p>
-<p>Prefix Caching 会将已经计算过的公共前缀对应的 KV Cache 保存起来。当新请求到达时，系统对其 Token 前缀进行匹配，如果命中缓存，就可以直接复用对应的 K、V，只计算尚未处理的新增内容。​</p>
-<p><strong>基本执行流程：</strong>​</p>
-<ol><li>1.用户请求进入推理服务。​</li></ol>
-<ol><li>2.系统对 Prompt 进行 Token 分块。​</li></ol>
-<ol><li>3.根据缓存索引查找已经计算过的公共前缀。​</li></ol>
-<ol><li>4.如果匹配成功，读取对应的 KV Cache。​</li></ol>
-<ol><li>5.对未命中的新增 Token 执行计算。​</li></ol>
-<ol><li>6.将新的缓存内容保存，供后续请求复用。​</li></ol>
-<p><strong>FDE 项目应用：</strong>​</p>
-<p>对于企业知识助手、智能客服等具有固定 System Prompt 的应用，可以通过 Prefix Caching 减少重复的前缀计算。​</p>
-<p>需要注意的是，前缀缓存通常要求 Token 序列及相关模型、位置编码等条件满足匹配要求，并不是语义相似就能够命中。​</p>
-<h3>3.Quantization：模型量化​</h3>
-<p><strong>核心目标：降低模型权重和计算所需的存储资源。</strong>​</p>
-<p>模型量化是指将模型原本使用的高精度数值表示，转换为更低精度的数值表示，从而减少模型显存占用和数据传输开销。​</p>
-<p>例如：​</p>
-<ul><li>•FP32：32 位浮点数​</li></ul>
-<ul><li>•FP16：16 位浮点数​</li></ul>
-<ul><li>•INT8：8 位整数​</li></ul>
-<ul><li>•INT4：4 位整数​</li></ul>
-<p>假设一个模型拥有 70 亿个参数，仅考虑模型权重存储：​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/llm-inference-optimization-8617e027d9070bad.png" aria-label="查看原图：Sheet"><img src="/assets/original/llm-inference-optimization-8617e027d9070bad.png" alt="Sheet" width="300" height="150" loading="lazy"></a></figure>
-<p>实际显存占用还需要考虑量化元数据、激活值、KV Cache 和推理框架开销。​</p>
-<p><strong>基本执行流程：</strong>​</p>
-<ol><li>1.确定待量化的模型权重。​</li></ol>
-<ol><li>2.准备校准数据，分析模型权重或激活值的分布。​</li></ol>
-<ol><li>3.确定量化方式、精度和缩放参数。​</li></ol>
-<ol><li>4.将模型权重转换为 INT8、INT4 等低精度格式。​</li></ol>
-<ol><li>5.部署量化模型，进行推理测试。​</li></ol>
-<ol><li>6.对比量化前后的准确率、延迟和显存占用。​</li></ol>
-<p>量化并不意味着精度越低越好。低比特量化虽然能够显著降低资源需求，但也可能带来模型精度下降，因此需要结合业务测试集进行验证。​</p>
-<p><strong>FDE 项目应用：</strong>​</p>
-<p>当企业需要在有限 GPU 资源下部署大模型时，可以考虑 INT8 或 INT4 量化，以降低硬件成本和部署门槛。​</p>
-<p>例如，企业内部知识助手需要在本地 GPU 服务器运行，如果 FP16 模型无法满足显存限制，可以评估 INT4 量化方案，但必须验证知识检索后的答案质量和复杂问题处理能力。​</p>
-<h3>4.FlashAttention：高效注意力计算​</h3>
-<p><strong>核心目标：减少注意力计算过程中的显存读写开销。</strong>​</p>
-<p>传统 Attention 计算需要生成注意力分数矩阵，并进行 Softmax 和加权求和。当输入序列较长时，注意力矩阵会占用大量显存，同时产生频繁的 GPU 显存读写。​</p>
-<p>FlashAttention 并不是简单地减少 Attention 的计算量，而是通过优化计算方式和显存访问路径，提高注意力计算效率。​</p>
-<p>它的核心技术是 Tiling（分块计算）和 Online Softmax（在线 Softmax）。​</p>
-<p><strong>基本执行流程：</strong>​</p>
-<ol><li>1.输入 Q、K、V 矩阵。​</li></ol>
-<ol><li>2.将 Q、K、V 划分为多个小块。​</li></ol>
-<ol><li>3.将需要计算的数据块加载到 GPU 片上高速存储 SRAM。​</li></ol>
-<ol><li>4.分块计算注意力分数。​</li></ol>
-<ol><li>5.通过 Online Softmax 逐步更新归一化结果。​</li></ol>
-<ol><li>6.累积各个数据块的注意力输出。​</li></ol>
-<ol><li>7.最终将计算结果写回显存。​</li></ol>
-<p>这种方式避免将完整的注意力矩阵反复写入 GPU 显存（HBM），降低数据读写开销。​</p>
-<p><strong>FDE 项目应用：</strong>​</p>
-<p>对于长文档分析、企业级 RAG 和长上下文 Agent 等场景，模型需要处理大量 Token，注意力计算可能成为推理性能瓶颈。​</p>
-<p>采用支持 FlashAttention 的模型和推理框架，可以改善长序列场景下的注意力计算效率。​</p>
-<h3>5.Speculative Decoding：推测解码​</h3>
-<p><strong>核心目标：利用小模型辅助大模型生成，提高 Token 生成速度。</strong>​</p>
-<p>在传统自回归生成中，大模型通常需要逐个生成 Token，每生成一个 Token 都需要执行一次解码过程。​</p>
-<p>Speculative Decoding（推测解码）采用大小模型协同的方式，让小模型先生成候选 Token，再由大模型并行验证，从而提高每轮解码的有效 Token 数量。​</p>
-<p><strong>基本执行流程：</strong>​</p>
-<ol><li>1.输入 Prompt。​</li></ol>
-<ol><li>2.小模型（Draft Model）根据当前上下文快速生成一组候选 Token。​</li></ol>
-<ol><li>3.大模型（Target Model）并行验证这些候选 Token。​</li></ol>
-<ol><li>4.根据验证结果接受符合条件的 Token。​</li></ol>
-<ol><li>5.对不符合条件的位置进行修正或重新采样。​</li></ol>
-<ol><li>6.继续下一轮推测与验证。​</li></ol>
-<p>其关键在于，大模型验证多个候选 Token 时可以利用并行计算能力，避免完全按照传统方式逐个生成。​</p>
-<p>需要注意，推测解码并不是简单地接受小模型生成的内容，而是通过正确的接受与修正机制，在满足算法条件时保持目标模型原有的输出概率分布。​</p>
-<p><strong>FDE 项目应用：</strong>​</p>
-<p>在企业智能客服、代码生成和 AI Agent 等对响应速度要求较高的场景中，可以评估推测解码方案。​</p>
-<p>但它并非所有模型和业务都适用。如果小模型与大模型之间的预测能力差异较大，候选 Token 接受率较低，额外的推测与验证开销可能抵消性能收益。​</p>
-<h3>6.Continuous Batching：连续批处理​</h3>
-<p><strong>核心目标：动态调度请求，提高 GPU 利用率。</strong>​</p>
-<p>在传统静态批处理（Static Batching）中，多个请求被放入同一个 Batch 执行。当某些请求已经完成，而其他请求仍在生成时，已经完成的请求可能继续占用批次中的位置，造成 GPU 资源浪费。​</p>
-<p>Continuous Batching（连续批处理）通过动态调整批次成员，实现请求的持续调度。​</p>
-<p>与传统方式不同，它不需要等待整个 Batch 中所有请求完成，而是在请求完成后释放对应资源，并将新请求加入当前调度队列。​</p>
-<p><strong>基本执行流程：</strong>​</p>
-<ol><li>1.多个用户请求进入推理服务。​</li></ol>
-<ol><li>2.调度器根据当前 GPU 资源组织请求批次。​</li></ol>
-<ol><li>3.模型执行批量推理和 Token 解码。​</li></ol>
-<ol><li>4.已完成请求退出当前批次。​</li></ol>
-<ol><li>5.新请求进入调度队列，并在合适的调度时机加入批次。​</li></ol>
-<ol><li>6.调度器持续调整批次，提高 GPU 资源利用率。​</li></ol>
-<p>实际推理框架通常会结合 Token 级调度、KV Cache 管理和请求优先级策略，实现更精细的资源分配。​</p>
-<p><strong>FDE 项目应用：</strong>​</p>
-<p>在企业智能客服高并发场景中，用户请求的输入长度、生成长度和处理时间往往不同。采用 Continuous Batching 可以减少 GPU 空闲时间，提高单位时间内处理的请求数量。​</p>
-<h2 id="section-3">三、六种技术的对比与选型​</h2>
-<p>六种优化技术分别作用于缓存、计算精度、注意力机制、解码策略和请求调度等不同环节，可以组合使用，并不是相互替代的关系。​</p>
-<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/llm-inference-optimization-7b7b63110254e6fe.png" aria-label="查看原图：Sheet"><img src="/assets/original/llm-inference-optimization-7b7b63110254e6fe.png" alt="Sheet" width="344" height="326" loading="lazy"></a></figure>
-<p>在实际企业项目中，可以根据业务瓶颈选择优化方案：​</p>
-<ul><li>•<strong>固定 Prompt、高频重复请求</strong>：优先评估 Prefix Caching。​</li></ul>
-<ul><li>•<strong>多轮对话、长上下文生成</strong>：关注 KV Cache 的管理与优化。​</li></ul>
-<ul><li>•<strong>GPU 显存不足、部署成本较高</strong>：评估模型量化。​</li></ul>
-<ul><li>•<strong>长文本、长上下文推理</strong>：评估 FlashAttention。​</li></ul>
-<ul><li>•<strong>模型生成延迟较高</strong>：评估 Speculative Decoding。​</li></ul>
-<ul><li>•<strong>高并发、多请求同时处理</strong>：评估 Continuous Batching。​</li></ul>
-<h2 id="section-4">四、FDE 项目中的推理优化实践​</h2>
-<p>对于 FDE 而言，推理优化不能只停留在技术概念层面，更重要的是结合企业实际业务，识别性能瓶颈，并通过测试验证优化效果。​</p>
-<p>以企业内部智能业务支持 Agent 为例，可以按照以下流程开展：​</p>
-<p><strong>第一步：建立性能基线。</strong>​</p>
-<p>在优化之前，先记录系统的基础运行数据，包括首 Token 延迟（TTFT）、单 Token 生成延迟（TPOT）、端到端响应时间、吞吐量、GPU 显存占用和并发处理能力。​</p>
-<p><strong>第二步：定位性能瓶颈。</strong>​</p>
-<p>结合业务请求特征，判断问题主要出现在 Prompt Prefill、Token Decode、显存占用还是请求调度阶段。例如，长系统提示词可能增加 Prefill 时间，高并发请求可能造成 KV Cache 显存压力。​</p>
-<p><strong>第三步：选择优化方案。</strong>​</p>
-<p>根据瓶颈选择相应技术，并考虑技术之间的组合关系。例如，企业客服可以同时采用 Prefix Caching、KV Cache 和 Continuous Batching，分别优化公共前缀计算、历史上下文计算以及请求调度效率。​</p>
-<p><strong>第四步：开展对照测试。</strong>​</p>
-<p>使用相同模型、硬件、测试集和并发条件，对比优化前后的性能表现，同时检查回答质量是否发生变化。​</p>
-<p><strong>第五步：验证上线效果。</strong>​</p>
-<p>除了性能指标，还需要关注系统稳定性、资源成本、错误率和业务满意度，确保优化带来的收益能够在真实业务环境中持续体现。​</p>
-<h2 id="section-5">五、总结​</h2>
-<p>大模型推理优化的本质，是在模型效果、响应速度、硬件资源和运行成本之间寻找合理平衡。​</p>
-<p>KV Cache 和 Prefix Caching 主要解决重复计算问题，Quantization 侧重降低模型存储和计算资源需求，FlashAttention 优化注意力计算效率，Speculative Decoding 提高生成速度，而 Continuous Batching 则通过动态调度提升 GPU 利用率。​</p>
-<p>对于 FDE 来说，掌握这些技术并不意味着在每个项目中都要全部使用。真正重要的是能够根据业务规模、模型特点、硬件条件和性能指标，判断系统瓶颈，选择合适的优化方案，并通过可量化的测试结果验证优化价值。​</p>
-<p><strong>技术优化最终服务于业务交付，而不是为了堆叠技术方案。</strong>​</p>
+<p>Prefix Caching 与 KV Cache 都涉及 K、V 缓存，但两者解决的问题不同。</p>
+<p>KV Cache 主要解决单次请求内部历史 Token 的重复计算问题，而 Prefix Caching 主要解决多个请求之间公共前缀的重复计算问题。</p>
+<p>例如，企业智能客服系统中，每次请求都可能携带相同的系统提示词：</p>
+<ul><li>Agent 角色定义</li></ul>
+<ul><li>企业业务规则</li></ul>
+<ul><li>安全约束</li></ul>
+<ul><li>通用任务指令</li></ul>
+<p>这些内容在不同请求之间高度重复。如果每次都重新进行 Prefill 计算，就会产生不必要的计算开销。</p>
+<p>Prefix Caching 会将已经计算过的公共前缀对应的 KV Cache 保存起来。当新请求到达时，系统对其 Token 前缀进行匹配，如果命中缓存，就可以直接复用对应的 K、V，只计算尚未处理的新增内容。</p>
+<p><strong>基本执行流程：</strong></p>
+<ol start="1"><li>用户请求进入推理服务。</li></ol>
+<ol start="2"><li>系统对 Prompt 进行 Token 分块。</li></ol>
+<ol start="3"><li>根据缓存索引查找已经计算过的公共前缀。</li></ol>
+<ol start="4"><li>如果匹配成功，读取对应的 KV Cache。</li></ol>
+<ol start="5"><li>对未命中的新增 Token 执行计算。</li></ol>
+<ol start="6"><li>将新的缓存内容保存，供后续请求复用。</li></ol>
+<p><strong>FDE 项目应用：</strong></p>
+<p>对于企业知识助手、智能客服等具有固定 System Prompt 的应用，可以通过 Prefix Caching 减少重复的前缀计算。</p>
+<p>需要注意的是，前缀缓存通常要求 Token 序列及相关模型、位置编码等条件满足匹配要求，并不是语义相似就能够命中。</p>
+<h3>3.Quantization：模型量化</h3>
+<p><strong>核心目标：降低模型权重和计算所需的存储资源。</strong></p>
+<p>模型量化是指将模型原本使用的高精度数值表示，转换为更低精度的数值表示，从而减少模型显存占用和数据传输开销。</p>
+<p>例如：</p>
+<ul><li>FP32：32 位浮点数</li></ul>
+<ul><li>FP16：16 位浮点数</li></ul>
+<ul><li>INT8：8 位整数</li></ul>
+<ul><li>INT4：4 位整数</li></ul>
+<p>假设一个模型拥有 70 亿个参数，仅考虑模型权重存储：</p>
+<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<p>实际显存占用还需要考虑量化元数据、激活值、KV Cache 和推理框架开销。</p>
+<p><strong>基本执行流程：</strong></p>
+<ol start="1"><li>确定待量化的模型权重。</li></ol>
+<ol start="2"><li>准备校准数据，分析模型权重或激活值的分布。</li></ol>
+<ol start="3"><li>确定量化方式、精度和缩放参数。</li></ol>
+<ol start="4"><li>将模型权重转换为 INT8、INT4 等低精度格式。</li></ol>
+<ol start="5"><li>部署量化模型，进行推理测试。</li></ol>
+<ol start="6"><li>对比量化前后的准确率、延迟和显存占用。</li></ol>
+<p>量化并不意味着精度越低越好。低比特量化虽然能够显著降低资源需求，但也可能带来模型精度下降，因此需要结合业务测试集进行验证。</p>
+<p><strong>FDE 项目应用：</strong></p>
+<p>当企业需要在有限 GPU 资源下部署大模型时，可以考虑 INT8 或 INT4 量化，以降低硬件成本和部署门槛。</p>
+<p>例如，企业内部知识助手需要在本地 GPU 服务器运行，如果 FP16 模型无法满足显存限制，可以评估 INT4 量化方案，但必须验证知识检索后的答案质量和复杂问题处理能力。</p>
+<h3>4.FlashAttention：高效注意力计算</h3>
+<p><strong>核心目标：减少注意力计算过程中的显存读写开销。</strong></p>
+<p>传统 Attention 计算需要生成注意力分数矩阵，并进行 Softmax 和加权求和。当输入序列较长时，注意力矩阵会占用大量显存，同时产生频繁的 GPU 显存读写。</p>
+<p>FlashAttention 并不是简单地减少 Attention 的计算量，而是通过优化计算方式和显存访问路径，提高注意力计算效率。</p>
+<p>它的核心技术是 Tiling（分块计算）和 Online Softmax（在线 Softmax）。</p>
+<p><strong>基本执行流程：</strong></p>
+<ol start="1"><li>输入 Q、K、V 矩阵。</li></ol>
+<ol start="2"><li>将 Q、K、V 划分为多个小块。</li></ol>
+<ol start="3"><li>将需要计算的数据块加载到 GPU 片上高速存储 SRAM。</li></ol>
+<ol start="4"><li>分块计算注意力分数。</li></ol>
+<ol start="5"><li>通过 Online Softmax 逐步更新归一化结果。</li></ol>
+<ol start="6"><li>累积各个数据块的注意力输出。</li></ol>
+<ol start="7"><li>最终将计算结果写回显存。</li></ol>
+<p>这种方式避免将完整的注意力矩阵反复写入 GPU 显存（HBM），降低数据读写开销。</p>
+<p><strong>FDE 项目应用：</strong></p>
+<p>对于长文档分析、企业级 RAG 和长上下文 Agent 等场景，模型需要处理大量 Token，注意力计算可能成为推理性能瓶颈。</p>
+<p>采用支持 FlashAttention 的模型和推理框架，可以改善长序列场景下的注意力计算效率。</p>
+<h3>5.Speculative Decoding：推测解码</h3>
+<p><strong>核心目标：利用小模型辅助大模型生成，提高 Token 生成速度。</strong></p>
+<p>在传统自回归生成中，大模型通常需要逐个生成 Token，每生成一个 Token 都需要执行一次解码过程。</p>
+<p>Speculative Decoding（推测解码）采用大小模型协同的方式，让小模型先生成候选 Token，再由大模型并行验证，从而提高每轮解码的有效 Token 数量。</p>
+<p><strong>基本执行流程：</strong></p>
+<ol start="1"><li>输入 Prompt。</li></ol>
+<ol start="2"><li>小模型（Draft Model）根据当前上下文快速生成一组候选 Token。</li></ol>
+<ol start="3"><li>大模型（Target Model）并行验证这些候选 Token。</li></ol>
+<ol start="4"><li>根据验证结果接受符合条件的 Token。</li></ol>
+<ol start="5"><li>对不符合条件的位置进行修正或重新采样。</li></ol>
+<ol start="6"><li>继续下一轮推测与验证。</li></ol>
+<p>其关键在于，大模型验证多个候选 Token 时可以利用并行计算能力，避免完全按照传统方式逐个生成。</p>
+<p>需要注意，推测解码并不是简单地接受小模型生成的内容，而是通过正确的接受与修正机制，在满足算法条件时保持目标模型原有的输出概率分布。</p>
+<p><strong>FDE 项目应用：</strong></p>
+<p>在企业智能客服、代码生成和 AI Agent 等对响应速度要求较高的场景中，可以评估推测解码方案。</p>
+<p>但它并非所有模型和业务都适用。如果小模型与大模型之间的预测能力差异较大，候选 Token 接受率较低，额外的推测与验证开销可能抵消性能收益。</p>
+<h3>6.Continuous Batching：连续批处理</h3>
+<p><strong>核心目标：动态调度请求，提高 GPU 利用率。</strong></p>
+<p>在传统静态批处理（Static Batching）中，多个请求被放入同一个 Batch 执行。当某些请求已经完成，而其他请求仍在生成时，已经完成的请求可能继续占用批次中的位置，造成 GPU 资源浪费。</p>
+<p>Continuous Batching（连续批处理）通过动态调整批次成员，实现请求的持续调度。</p>
+<p>与传统方式不同，它不需要等待整个 Batch 中所有请求完成，而是在请求完成后释放对应资源，并将新请求加入当前调度队列。</p>
+<p><strong>基本执行流程：</strong></p>
+<ol start="1"><li>多个用户请求进入推理服务。</li></ol>
+<ol start="2"><li>调度器根据当前 GPU 资源组织请求批次。</li></ol>
+<ol start="3"><li>模型执行批量推理和 Token 解码。</li></ol>
+<ol start="4"><li>已完成请求退出当前批次。</li></ol>
+<ol start="5"><li>新请求进入调度队列，并在合适的调度时机加入批次。</li></ol>
+<ol start="6"><li>调度器持续调整批次，提高 GPU 资源利用率。</li></ol>
+<p>实际推理框架通常会结合 Token 级调度、KV Cache 管理和请求优先级策略，实现更精细的资源分配。</p>
+<p><strong>FDE 项目应用：</strong></p>
+<p>在企业智能客服高并发场景中，用户请求的输入长度、生成长度和处理时间往往不同。采用 Continuous Batching 可以减少 GPU 空闲时间，提高单位时间内处理的请求数量。</p>
+<h2 id="section-3">三、六种技术的对比与选型</h2>
+<p>六种优化技术分别作用于缓存、计算精度、注意力机制、解码策略和请求调度等不同环节，可以组合使用，并不是相互替代的关系。</p>
+<figure class="feishu-visual-block"><a class="original-image" href="/assets/original/llm-inference-optimization-7b7b63110254e6fe.png" aria-label="查看原图：三、六种技术的对比与选型 · 配图"><img src="/assets/original/llm-inference-optimization-7b7b63110254e6fe.png" alt="三、六种技术的对比与选型 · 配图" width="344" height="326" loading="lazy"></a></figure>
+<p>在实际企业项目中，可以根据业务瓶颈选择优化方案：</p>
+<ul><li><strong>固定 Prompt、高频重复请求</strong>：优先评估 Prefix Caching。</li></ul>
+<ul><li><strong>多轮对话、长上下文生成</strong>：关注 KV Cache 的管理与优化。</li></ul>
+<ul><li><strong>GPU 显存不足、部署成本较高</strong>：评估模型量化。</li></ul>
+<ul><li><strong>长文本、长上下文推理</strong>：评估 FlashAttention。</li></ul>
+<ul><li><strong>模型生成延迟较高</strong>：评估 Speculative Decoding。</li></ul>
+<ul><li><strong>高并发、多请求同时处理</strong>：评估 Continuous Batching。</li></ul>
+<h2 id="section-4">四、FDE 项目中的推理优化实践</h2>
+<p>对于 FDE 而言，推理优化不能只停留在技术概念层面，更重要的是结合企业实际业务，识别性能瓶颈，并通过测试验证优化效果。</p>
+<p>以企业内部智能业务支持 Agent 为例，可以按照以下流程开展：</p>
+<p><strong>第一步：建立性能基线。</strong></p>
+<p>在优化之前，先记录系统的基础运行数据，包括首 Token 延迟（TTFT）、单 Token 生成延迟（TPOT）、端到端响应时间、吞吐量、GPU 显存占用和并发处理能力。</p>
+<p><strong>第二步：定位性能瓶颈。</strong></p>
+<p>结合业务请求特征，判断问题主要出现在 Prompt Prefill、Token Decode、显存占用还是请求调度阶段。例如，长系统提示词可能增加 Prefill 时间，高并发请求可能造成 KV Cache 显存压力。</p>
+<p><strong>第三步：选择优化方案。</strong></p>
+<p>根据瓶颈选择相应技术，并考虑技术之间的组合关系。例如，企业客服可以同时采用 Prefix Caching、KV Cache 和 Continuous Batching，分别优化公共前缀计算、历史上下文计算以及请求调度效率。</p>
+<p><strong>第四步：开展对照测试。</strong></p>
+<p>使用相同模型、硬件、测试集和并发条件，对比优化前后的性能表现，同时检查回答质量是否发生变化。</p>
+<p><strong>第五步：验证上线效果。</strong></p>
+<p>除了性能指标，还需要关注系统稳定性、资源成本、错误率和业务满意度，确保优化带来的收益能够在真实业务环境中持续体现。</p>
+<h2 id="section-5">五、总结</h2>
+<p>大模型推理优化的本质，是在模型效果、响应速度、硬件资源和运行成本之间寻找合理平衡。</p>
+<p>KV Cache 和 Prefix Caching 主要解决重复计算问题，Quantization 侧重降低模型存储和计算资源需求，FlashAttention 优化注意力计算效率，Speculative Decoding 提高生成速度，而 Continuous Batching 则通过动态调度提升 GPU 利用率。</p>
+<p>对于 FDE 来说，掌握这些技术并不意味着在每个项目中都要全部使用。真正重要的是能够根据业务规模、模型特点、硬件条件和性能指标，判断系统瓶颈，选择合适的优化方案，并通过可量化的测试结果验证优化价值。</p>
+<p><strong>技术优化最终服务于业务交付，而不是为了堆叠技术方案。</strong></p>
