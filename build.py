@@ -80,7 +80,7 @@ NOTES = (
 
 
 def page(title, description, url, content):
-    digest_css = '<link rel="stylesheet" href="/assets/trending.css">' if url in ("/", "/trending/") else ""
+    digest_css = '<link rel="stylesheet" href="/assets/trending.css?v=2">' if url == "/trending/" else ""
     body_class = ' class="home-page"' if url == "/" else ""
     cover = url.split("/")[2] if url.startswith("/notes/") else "home"
     if not (ROOT / "site/assets/covers" / f"{cover}.png").is_file():
@@ -102,7 +102,7 @@ def page(title, description, url, content):
   <link rel="canonical" href="{ORIGIN}{url}">
   <link rel="icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/assets/site.css?v=15">
-  <link rel="stylesheet" href="/assets/experience.css?v=1">{digest_css}
+  <link rel="stylesheet" href="/assets/experience.css?v=2">{digest_css}
   <script src="/assets/theme.js"></script>
   <script defer src="/assets/reader.js"></script>
 </head>
@@ -115,6 +115,7 @@ def page(title, description, url, content):
       <a href="/#notes">技术笔记</a>
       <a href="/lab/">实验室</a>
       <a href="{SIMULATOR}">沟通模拟器</a>
+      <a class="nav-trending" href="/trending/"{' aria-current="page"' if url == "/trending/" else ""}>涨星日报</a>
       <a class="nav-about" href="/#about">关于</a>
       <a class="nav-repo" href="{REPO}">GitHub</a>
       <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
@@ -207,7 +208,7 @@ def featured_decks():
 """
 
 
-def homepage(issue):
+def homepage():
     cards = "".join(card(note) for note in NOTES)
     filters = "".join(
         f'<button type="button" data-filter="{key}" aria-pressed="false">{label}</button>'
@@ -224,13 +225,11 @@ def homepage(issue):
         <div class="actions">
           <a class="button primary" href="/#notes">浏览技术笔记</a>
           <a class="button secondary" href="{REPO}">GitHub 源码</a>
-          <a class="trend-shortcut" href="/trending/">GitHub 涨星日报 ↗</a>
         </div>
       </div>
       {featured_decks().strip()}
     </section>
   </div>
-  {trending.summary(issue)}
   <section id="practice" class="practice shell">
     <div class="section-head"><h2>项目实践</h2><a class="text-link" href="/lab/">进入交互实验室 →</a></div>
     <div class="case-grid">{practice_cards()}</div>
@@ -333,9 +332,9 @@ def build():
     shutil.copytree(ROOT / "site", OUT, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("._*", ".DS_Store"))
     issue = json.loads(trending.SNAPSHOT.read_text())
-    write_file("trending/index.html", page("GitHub 涨星日报 · Longchao", issue["headline"],
-               "/trending/", trending.report(issue)))
-    write_file("index.html", page("Longchao 技术笔记", "企业 AI 落地、FDE 和 Agent 工程的个人技术笔记。", "/", homepage(issue)))
+    write_file("trending/index.html", page(f"GitHub 涨星日报 · {issue['date']} · Longchao", issue["headline"],
+               "/trending/", trending.report()))
+    write_file("index.html", page("Longchao 技术笔记", "企业 AI 落地、FDE 和 Agent 工程的个人技术笔记。", "/", homepage()))
     originals = articles()
     for slug, entry in originals.items():
         body = entry["body"]
