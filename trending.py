@@ -9,10 +9,12 @@ import sys
 SNAPSHOT = Path(__file__).parent / "content/trending.json"
 
 
-def import_issue(folder, source=None):
+def import_issue(folder):
     metrics = json.loads((folder / "metrics.json").read_text())
     projects = json.loads((folder / "content.json").read_text())["projects"]
-    html = (source or folder / "report.html").read_text()
+    html = (folder / "report.html").read_text()
+    if any(marker in html for marker in ("{{", "待填", "（缺标题）")):
+        raise ValueError("Unfinished report copy")
     if metrics["date"] not in html.split("</title>")[0]:
         raise ValueError("Report date mismatch")
     body = html.split("<body>")[1].split("</body>")[0]
@@ -20,10 +22,22 @@ def import_issue(folder, source=None):
         raise ValueError("Expected a static report")
     if body.count('class="ent"') != len(projects) or set(projects) != set(metrics["repos"]):
         raise ValueError("Incomplete report")
+    current = json.loads((folder / "data.json").read_text())
     for period in ("daily", "weekly", "monthly"):
         board = body.split(f'id="{period}"')[1].split("</section>")[0]
-        if "+" + metrics["tokens"][period + ".sum"] not in board:
-            raise ValueError(period)
+        rows = current[period]
+        rendered = re.findall(r"<tr>(.*?)</tr>", board.split("<tbody>")[1], re.S)
+        if not rows or len(rows) != len(rendered):
+            raise ValueError(f"Incomplete {period} board")
+        total = sum(row["gain"] for row in rows)
+        if f"+{total:,}" not in board or f"{total:,}" != metrics["tokens"][period + ".sum"]:
+            raise ValueError(f"Incorrect {period} total")
+        for row, markup in zip(rows, rendered):
+            if row["repo"] not in markup or f'>{row["gain"]:+,}</td>' not in markup or f'>{row["total"]:,}</td>' not in markup:
+                raise ValueError(f"Stale {period} row for {row['repo']}")
+    for entry in projects.values():
+        if not all(entry.get(field, "").strip() for field in ("what", "why", "form", "tagline")):
+            raise ValueError("Missing project analysis")
     body = body.replace('class="hero"', 'class="report-hero"').replace('class="prose"', 'class="report-prose"')
     body = body.replace('id="main"', 'id="mainline"').replace('href="#main"', 'href="#mainline"')
     body = body.replace('<nav>', '<nav aria-label="日报章节">').replace('−-', '−')
@@ -72,4 +86,6 @@ def report():
 
 
 if __name__ == "__main__":
-    import_issue(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python3 trending.py ISSUE_DIRECTORY")
+    import_issue(Path(sys.argv[1]))
