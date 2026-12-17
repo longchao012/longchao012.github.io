@@ -36,32 +36,50 @@
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const alphabet = '01<>/{}+=*アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ';
+  // Keep every glyph on an ASCII grid. Only the light travels down each column.
+  const alphabet = '01010123456789ABCDEFabcdef{}[]<>/+=*-:;.#';
   const glyph = () => alphabet[Math.floor(Math.random() * alphabet.length)];
-  let columns = [];
-  let width, height, timer;
+  let columns = [], width, height, frame, last = 0;
   let visible = true;
 
-  function paint() {
+  function paint(dt) {
     ctx.clearRect(0, 0, width, height);
-    ctx.font = '13px monospace';
-    for (const column of columns) {
-      const {x, cells, speed, brightness} = column;
+    for (const col of columns) {
+      const {x, step, cells, length, speed, light} = col;
+      const period = cells.length + length;
+      const previous = Math.floor(col.head);
+      col.head = (col.head + dt * speed) % period;
+      const row = Math.floor(col.head);
+      if (row !== previous && row < cells.length) cells[row] = glyph();
+      ctx.font = (step - 2) + 'px ui-monospace, Menlo, monospace';
       for (let i = 0; i < cells.length; i++) {
-        const y = column.y - i * 17;
-        if (y < 0 || y > height + 17) continue;
-        ctx.globalAlpha = brightness * (1 - i / cells.length) ** 1.6;
-        ctx.fillStyle = i === 0 ? '#eafff6' : i < 4 ? '#59ffa0' : '#0de581';
+        const distance = col.head - i;
+        const tail = distance < 0 ? 0 : Math.max(0, 1 - distance / length) ** 2;
+        const glow = Math.exp(-distance * distance * 1.8);
+        const alpha = light * (.085 + .7 * tail + .5 * glow);
+        if (alpha < .025) continue;
+        const y = i * step + step - 2;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.fillStyle = glow > .45 ? '#dcfff1' : tail > .55 ? '#69ffb9' : '#17da90';
+        if (glow > .2 && light > .5) ctx.shadowBlur = 9;
         ctx.fillText(cells[i], x, y);
+        ctx.shadowBlur = 0;
       }
-      column.y += speed;
-      if (column.y - cells.length * 17 > height) column.y = -Math.random() * 70;
-      if (Math.random() < .18) cells[Math.floor(Math.random() * cells.length)] = glyph();
     }
   }
+  function tick(now) {
+    if (now - last >= 32) {
+      paint(Math.min(now - last, 80) / 1000);
+      last = now;
+    }
+    frame = requestAnimationFrame(tick);
+  }
   function animate() {
-    clearInterval(timer);
-    if (visible && !document.hidden && !reduced.matches) timer = setInterval(paint, 50);
+    cancelAnimationFrame(frame);
+    if (visible && !document.hidden && !reduced.matches) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
   }
   function resize() {
     width = canvas.clientWidth;
@@ -70,12 +88,20 @@
     canvas.width = width * scale;
     canvas.height = height * scale;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    columns = Array.from({length: Math.ceil(width / 16)}, (_, index) => ({
-      x: index * 16, y: Math.random() * (height + 200),
-      speed: 1.1 + Math.random() * 3, brightness: .36 + Math.random() * .64,
-      cells: Array.from({length: 9 + Math.floor(Math.random() * 15)}, glyph)
-    }));
-    paint();
+    ctx.shadowColor = '#39ffad';
+    columns = [];
+    for (let x = 4; x < width; x += 11) {
+      const near = Math.random() < .46;
+      const step = near ? 14 : 11;
+      const cells = Array.from({length: Math.ceil(height / step)}, glyph);
+      const length = 7 + Math.random() * 16;
+      columns.push({
+        x, step, cells, length, head: Math.random() * (cells.length + length),
+        speed: (near ? 4 : 2) + Math.random() * 4,
+        light: (near ? .62 : .16) + Math.random() * .36
+      });
+    }
+    paint(0);
   }
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry]) => {
