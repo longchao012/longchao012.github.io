@@ -36,24 +36,33 @@
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // Keep every glyph on an ASCII grid. Only the light travels down each column.
-  const alphabet = '01010123456789ABCDEFabcdef{}[]<>/+=*-:;.#';
-  const glyph = () => alphabet[Math.floor(Math.random() * alphabet.length)];
+  // 玄奘译《般若波罗蜜多心经》。每列按经文顺序从上往下读。
+  const sutra = '般若波罗蜜多心经' +
+    '观自在菩萨行深般若波罗蜜多时照见五蕴皆空度一切苦厄' +
+    '舍利子色不异空空不异色色即是空空即是色受想行识亦复如是' +
+    '舍利子是诸法空相不生不灭不垢不净不增不减' +
+    '是故空中无色无受想行识无眼耳鼻舌身意无色声香味触法无眼界乃至无意识界' +
+    '无无明亦无无明尽乃至无老死亦无老死尽无苦集灭道无智亦无得' +
+    '以无所得故菩提萨埵依般若波罗蜜多故心无挂碍无挂碍故无有恐怖远离颠倒梦想究竟涅槃' +
+    '三世诸佛依般若波罗蜜多故得阿耨多罗三藐三菩提' +
+    '故知般若波罗蜜多是大神咒是大明咒是无上咒是无等等咒能除一切苦真实不虚' +
+    '故说般若波罗蜜多咒即说咒曰揭谛揭谛波罗揭谛波罗僧揭谛菩提萨婆诃';
   let columns = [], width, height, frame, last = 0;
   let visible = true;
 
   function paint(dt) {
     ctx.clearRect(0, 0, width, height);
     for (const col of columns) {
-      const {x, step, cells, length, speed, light} = col;
-      const period = cells.length + length;
-      const previous = Math.floor(col.head);
-      col.head = (col.head + dt * speed) % period;
+      const {x, step, rows, length, speed, light} = col;
+      col.head += dt * speed;
+      if (col.head >= rows + length) {
+        col.head -= rows + length;
+        col.start = (col.start + rows) % sutra.length;
+      }
       const row = Math.floor(col.head);
-      if (row !== previous && row < cells.length) cells[row] = glyph();
-      ctx.font = (step - 2) + 'px ui-monospace, Menlo, monospace';
+      ctx.font = (step - 4) + 'px "Songti SC", "Noto Serif CJK SC", SimSun, serif';
       // Draw just the active trail, even on tall screens.
-      for (let i = Math.max(0, Math.floor(col.head - length)); i < Math.min(row + 2, cells.length); i++) {
+      for (let i = Math.max(0, Math.floor(col.head - length)); i < Math.min(row + 2, rows); i++) {
         const distance = col.head - i;
         const tail = distance < 0 ? 0 : Math.max(0, 1 - distance / length) ** 2;
         const glow = Math.exp(-distance * distance * 1.8);
@@ -63,7 +72,7 @@
         ctx.globalAlpha = Math.min(1, alpha);
         ctx.fillStyle = glow > .45 ? '#006549' : tail > .55 ? '#009565' : '#12ba81';
         if (glow > .2 && light > .5) ctx.shadowBlur = 9;
-        ctx.fillText(cells[i], x, y);
+        ctx.fillText(sutra[(col.start + i) % sutra.length], x, y);
         ctx.shadowBlur = 0;
       }
     }
@@ -91,14 +100,15 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.shadowColor = '#39ffad';
     columns = [];
-    for (let x = 4; x < width; x += 14) {
+    for (let x = 4; x + 16 <= width; x += 21) {
       const near = Math.random() < .46;
-      const step = near ? 16 : 13;
-      const cells = Array.from({length: Math.ceil(height / step)}, glyph);
+      const step = near ? 20 : 17;
+      const rows = Math.ceil(height / step);
       const length = 12 + Math.random() * 22;
       columns.push({
-        x, step, cells, length, head: Math.random() * (cells.length + length),
-        speed: (near ? 4 : 2) + Math.random() * 4,
+        x, step, rows, length, start: Math.floor(Math.random() * sutra.length),
+        head: Math.random() * (rows + length),
+        speed: (near ? 3 : 2) + Math.random() * 2,
         light: (near ? .62 : .16) + Math.random() * .36
       });
     }
