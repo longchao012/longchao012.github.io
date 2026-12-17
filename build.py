@@ -80,7 +80,7 @@ NOTES = (
 
 
 def page(title, description, url, content):
-    digest_css = '<link rel="stylesheet" href="/assets/trending.css?v=3">' if url == "/trending/" else ""
+    digest_css = '<link rel="stylesheet" href="/assets/trending.css?v=4"><script defer src="/assets/trending.js?v=1"></script>' if url == "/trending/" else ""
     body_class = ' class="home-page"' if url == "/" else ""
     cover = url.split("/")[2] if url.startswith("/notes/") else "home"
     if not (ROOT / "site/assets/covers" / f"{cover}.png").is_file():

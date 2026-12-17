@@ -1,4 +1,5 @@
 """Publish a reviewed github-trending-daily report inside the site layout."""
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 import json
@@ -41,33 +42,54 @@ def import_issue(folder):
     picks = brief["picks"]
     if len(picks) != 3 or len({pick[1] for pick in picks}) != 3:
         raise ValueError("Choose three distinct projects")
-    parts = [
-        '<div class="brief">',
-        f'<header><b>GitHub 涨星日报</b><time>{escape(metrics["date"])}</time></header>',
-        f'<h1>{escape(brief["headline"])}</h1>',
-        f'<p class="lead">{escape(brief["lede"])}</p>',
-        '<section aria-label="今日精选">',
-    ]
     periods = {"daily": "日榜", "weekly": "周榜", "monthly": "月榜"}
+    tabs = {"today": "今日精选", **periods, "recent": "新建项目", "video": "视频专题", "relay": "模型服务"}
+    links = "".join(f'<a href="#{key}">{label}</a>' for key, label in tabs.items())
+    parts = [f"""<header class="rain-banner">
+      <canvas aria-hidden="true"></canvas>
+      <div class="trend-width">
+        <time datetime="{metrics['date']}">{metrics['date']}</time>
+        <h1>GitHub <span>涨星日报</span></h1>
+      </div>
+    </header>
+    <nav class="trend-nav" aria-label="日报章节"><div class="trend-width">{links}</div></nav>
+    <div class="trend-width">
+    <section id="today"><h2>{escape(brief["headline"])}</h2>
+      <p>{escape(brief["lede"])}</p><div class="picks">"""]
     for period, repo, title, description in picks:
         if projects[repo].get("reference_only"):
             raise ValueError("Sensitive project in highlights")
         row = next(row for row in current[period] if row["repo"] == repo)
         parts.append(f"""<article>
-          <div class="byline">{repo_link(repo, projects[repo])}
-            <span>{periods[period]} +{row["gain"]:,} ★</span></div>
-          <h2>{escape(title)}</h2><p>{escape(description)}</p>
+          <div class="pixel" aria-hidden="true"></div>
+          <h3>{escape(title)}</h3>
+          <p>{escape(description)}</p>
+          <div class="signature">{repo_link(repo, projects[repo])}
+          <span>{periods[period]} +{row["gain"]:,} ★</span></div>
         </article>""")
-    parts.append('</section><section class="boards"><h2>完整榜单</h2>')
+    parts.append('</div></section>')
     for period, label in periods.items():
-        parts.append(f'<details id="{period}"><summary>{label}</summary><ol>')
-        for row in current[period]:
-            repo = row["repo"]
-            entry = projects[repo]
-            parts.append(f"""<li><div class="byline">{repo_link(repo, entry)}
-              <span>+{row["gain"]:,} ★</span></div><p>{escape(entry["tagline"])}</p></li>""")
-        parts.append('</ol></details>')
-    parts.append('''</section><footer>按各榜新增 Star 排序 · <a href="https://github.com/trending">GitHub Trending ↗</a></footer></div>''')
+        rows = [(r["repo"], projects[r["repo"]]["tagline"], f'+{r["gain"]:,} ★') for r in current[period]]
+        parts.append(panel(period, label, "按新增 Star 排序", rows, projects))
+
+    day = date.fromisoformat(metrics["date"])
+    recent = []
+    for repo, project in projects.items():
+        created = metrics["repos"][repo]["meta"].get("created")
+        if created and day - timedelta(days=89) <= date.fromisoformat(created) <= day:
+            recent.append((repo, project["tagline"], created))
+    recent.sort(key=lambda row: row[2], reverse=True)
+    parts.append(panel("recent", "新建项目", "近 90 天创建的上榜仓库，按创建日期排序", recent, projects))
+    for key in ("video", "relay"):
+        topic = sorted(metrics["tables"]["topic_" + key],
+                       key=lambda r: (r["delta"] is None, -(r["delta"] or 0)))
+        rows = [(r["repo"], r["desc"], f'{r["delta"]:+,} ★' if r["delta"] is not None else "—")
+                for r in topic]
+        note = "两次采样间的 Star 净变化 · " + metrics["tokens"].get("meta.interval", "首次采样")
+        if key == "relay":
+            note += "。第三方转发可能记录提示词或违反上游条款，仅作观察。"
+        parts.append(panel(key, tabs[key], note, rows, projects, link=key == "video"))
+    parts.append('<footer><a href="https://github.com/trending">数据来源 · GitHub Trending ↗</a></footer></div>')
     body = "\n".join(parts)
     headline = brief["headline"]
     if re.search(r"精简版|第\s*\d+\s*期|\{\{|待填", body):
@@ -75,6 +97,15 @@ def import_issue(folder):
     SNAPSHOT.with_suffix(".html").write_text(body + "\n")
     SNAPSHOT.write_text(json.dumps(dict(date=metrics["date"], headline=headline),
                                    ensure_ascii=False, indent=2) + "\n")
+
+
+def panel(key, title, note, rows, projects, link=True):
+    items = []
+    for repo, description, value in rows:
+        name = repo_link(repo, projects.get(repo, {})) if link else f"<b>{escape(repo)}</b>"
+        items.append(f'<li><div>{name}<p>{escape(description)}</p></div><span>{escape(value)}</span></li>')
+    listing = "<ol>" + "\n".join(items) + "</ol>" if items else "<p>今天没有符合条件的项目。</p>"
+    return f'<section id="{key}"><h2>{title}</h2><p>{escape(note)}</p>{listing}</section>'
 
 
 def repo_link(repo, entry):
@@ -87,7 +118,7 @@ def repo_link(repo, entry):
 
 def report():
     body = SNAPSHOT.with_suffix(".html").read_text()
-    return f'<main id="main" class="paper">{body}</main>'
+    return f'<main id="main" class="digest-page">{body}</main>'
 
 
 if __name__ == "__main__":
