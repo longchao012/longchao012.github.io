@@ -52,15 +52,16 @@
       const row = Math.floor(col.head);
       if (row !== previous && row < cells.length) cells[row] = glyph();
       ctx.font = (step - 2) + 'px ui-monospace, Menlo, monospace';
-      for (let i = 0; i < cells.length; i++) {
+      // Draw just the active trail, even on tall screens.
+      for (let i = Math.max(0, Math.floor(col.head - length)); i < Math.min(row + 2, cells.length); i++) {
         const distance = col.head - i;
         const tail = distance < 0 ? 0 : Math.max(0, 1 - distance / length) ** 2;
         const glow = Math.exp(-distance * distance * 1.8);
-        const alpha = light * (.085 + .7 * tail + .5 * glow);
+        const alpha = light * (.55 * tail + .52 * glow);
         if (alpha < .025) continue;
         const y = i * step + step - 2;
         ctx.globalAlpha = Math.min(1, alpha);
-        ctx.fillStyle = glow > .45 ? '#dcfff1' : tail > .55 ? '#69ffb9' : '#17da90';
+        ctx.fillStyle = glow > .45 ? '#006549' : tail > .55 ? '#009565' : '#12ba81';
         if (glow > .2 && light > .5) ctx.shadowBlur = 9;
         ctx.fillText(cells[i], x, y);
         ctx.shadowBlur = 0;
@@ -84,17 +85,17 @@
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const scale = Math.min(devicePixelRatio, 2);
+    const scale = Math.min(devicePixelRatio, 1.5);
     canvas.width = width * scale;
     canvas.height = height * scale;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.shadowColor = '#39ffad';
     columns = [];
-    for (let x = 4; x < width; x += 11) {
+    for (let x = 4; x < width; x += 14) {
       const near = Math.random() < .46;
-      const step = near ? 14 : 11;
+      const step = near ? 16 : 13;
       const cells = Array.from({length: Math.ceil(height / step)}, glyph);
-      const length = 7 + Math.random() * 16;
+      const length = 12 + Math.random() * 22;
       columns.push({
         x, step, cells, length, head: Math.random() * (cells.length + length),
         speed: (near ? 4 : 2) + Math.random() * 4,

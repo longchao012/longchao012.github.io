@@ -1,56 +1,51 @@
 .digest-page {
+  --ink: #102e2a;
+  --muted: #465c64;
+  --paper: #fff;
   --green: #007552;
-  --wash: #f6f9f8;
-  --edge: #dce7e3;
+  --edge: #d6e6df;
+  color: var(--ink);
+  background: white;
+  isolation: isolate;
   min-height: calc(100vh - 150px);
-  background: var(--wash);
-}
-[data-theme="dark"] .digest-page {
-  --green: #6df9be;
-  --wash: #091614;
-  --edge: #27403c;
-  --paper: #11231f;
 }
 .trend-width { width: min(1110px, 90%); margin-inline: auto; }
-.rain-banner {
-  position: relative;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 76% 40%, #043329, transparent 52%), #02090b;
-  color: #f3fff8;
-}
-.rain-banner canvas, .rain-banner::after {
-  position: absolute;
+.digest-page canvas {
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
   z-index: -1;
+  opacity: .5;
 }
-.rain-banner::after {
-  content: "";
-  background: linear-gradient(98deg, #02090bc9, #02090bf5 24%, #02090bba 43%, transparent 69%),
-              linear-gradient(0deg, #02090baa, transparent 30%, transparent 82%, #02090b66);
+.rain-banner {
+  background: radial-gradient(ellipse 48% 85% at 24% 50%, #fffffffa 10%, transparent 100%);
+}
+.digest-page section :is(h2, h2 + p), .digest-page footer {
+  text-shadow: 0 0 5px white, 0 0 12px white;
 }
 .rain-banner .trend-width { padding-block: clamp(3.5rem, 6vw, 5rem); }
 .rain-banner time {
   display: flex;
   gap: .7rem;
   align-items: center;
-  color: #a2ecc9;
+  color: var(--green);
   font: 500 .92rem ui-monospace, monospace;
   letter-spacing: .08em;
 }
 .rain-banner time::before {
   content: "";
-  background: #54ffab;
+  background: #00ae78;
   width: .5rem;
   height: .5rem;
   border-radius: 50%;
-  box-shadow: 0 0 12px #46ff97;
+  box-shadow: 0 0 12px #1ed99c99;
 }
 .rain-banner h1 { font: 750 clamp(2rem,5.1vw,4.35rem)/1.14 var(--sans); letter-spacing: -.045em; margin-top: 1rem; }
-.rain-banner h1 span { color: #73f9b4; }
-.rain-banner h1::after { content: ""; display: inline-block; width: .42em; height: .11em; background: #73f9b4; margin-left: .13em; }
-.trend-nav { position: sticky; top: 71px; background: var(--paper); border-bottom: 1px solid var(--edge); z-index: 5; }
+.rain-banner h1 span { color: var(--green); }
+.rain-banner h1::after { content: ""; display: inline-block; width: .42em; height: .11em; background: var(--green); margin-left: .13em; }
+.trend-nav { position: sticky; top: 71px; background: #fffffff2; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); z-index: 5; }
 .trend-nav .trend-width { position: relative; display: flex; gap: clamp(1.35rem,3vw,2.65rem); overflow-x: auto; scrollbar-width: none; }
 .trend-nav a { white-space: nowrap; font-weight: 630; font-size: .97rem; padding: 1.1rem 0 .95rem; color: var(--muted); border-bottom: 3px solid transparent; }
 .trend-nav a:hover, .trend-nav [aria-current] { color: var(--green); border-color: currentColor; }
@@ -95,8 +90,9 @@ article:nth-child(3) .pixel::before {
 .signature a::after { position: absolute; inset: 0; content: ""; }
 .digest-page section a { font-weight: 650; overflow-wrap: anywhere; }
 .signature span, .digest-page li span { color: var(--green); font-weight: 660; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.digest-page ol { counter-reset: rank; padding: 0; }
+.digest-page ol { counter-reset: rank; margin-top: 1.5rem; padding: 0 clamp(.7rem, 2vw, 1.5rem); background: #ffffffed; border: 1px solid var(--edge); border-radius: 16px; }
 .digest-page li { padding: 1rem 0; border-bottom: 1px solid var(--edge); gap: 1rem; }
+.digest-page li:last-child { border-bottom: 0; }
 .digest-page li::before { counter-increment: rank; content: counter(rank, decimal-leading-zero); font: .9rem monospace; color: var(--muted); }
 .digest-page li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .digest-page li p { font-size: .9rem; margin-top: .2rem; }
@@ -114,7 +110,7 @@ article:nth-child(3) .pixel::before {
   .digest-page section { padding-top: 1.6rem; }
   .trend-nav a { font-size: .9rem; padding-block: .85rem .7rem; }
   .trend-nav .trend-width { width: 100%; padding-inline: 5%; gap: 1.35rem; }
-  .rain-banner::after { background: linear-gradient(100deg,#02090bf2,#02090bbd 52%,#02090b26); }
+  .digest-page canvas { opacity: .36; }
   .digest-page li { gap: .6rem; font-size: .9rem; }
 }
 @media (max-width: 680px) { .trend-nav { top: 61px; } }
