@@ -1,5 +1,4 @@
 """Publish a reviewed github-trending-daily report inside the site layout."""
-from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 import json
@@ -38,46 +37,52 @@ def import_issue(folder):
     for entry in projects.values():
         if not all(entry.get(field, "").strip() for field in ("what", "why", "form", "tagline")):
             raise ValueError("Missing project analysis")
-    body = body.replace('class="hero"', 'class="report-hero"').replace('class="prose"', 'class="report-prose"')
-    body = body.replace('id="main"', 'id="mainline"').replace('href="#main"', 'href="#mainline"')
-    body = body.replace('<nav>', '<nav aria-label="日报章节">').replace('−-', '−')
-    for target, legacy in (("video", "topics"), ("obs", "insights")):
-        section = f'<section id="{target}">'
-        body = body.replace(section, section + f'<span id="{legacy}"></span>')
-    for color, key in {"#6d675e": "mute", "#77705f": "mute", "#56504a": "soft",
-                       "#9c1b1f": "red", "#1f6f6b": "teal", "#17150f": "ink"}.items():
-        body = body.replace("color:" + color, "color:var(--" + key + ")")
-
-    recent = []
-    day = date.fromisoformat(metrics["date"])
-    for repo, project in projects.items():
-        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
-            raise ValueError(repo)
-        anchor = "p-" + repo.replace("/", "-").replace(".", "").replace("_", "-")
-        if f'id="{anchor}"' not in body:
-            raise ValueError(anchor)
-        created = metrics["repos"][repo]["meta"].get("created")
-        if created and day - timedelta(days=89) <= date.fromisoformat(created) <= day:
-            recent.append((created, repo, anchor, project["tagline"]))
-        if project.get("reference_only"):
-            start = body.index(f'id="{anchor}"')
-            end = body.index('</div></div>', body.index('<div class="er">', start))
-            card = body[start:end]
-            card = re.sub(r'<a class="nm".*?</a>', f'<span class="nm">{escape(repo)}</span>', card)
-            card = card.split('<div class="er">')[0] + '<div class="er">'
-            card += f'<p class="what">{escape(project["what"])}</p><p class="why">{escape(project["why"])}</p>'
-            body = body[:start] + card + body[end:]
-
-    items = ''.join(f'<li>{created} · <a href="#{anchor}">{escape(name)}</a> · {escape(tag)}</li>'
-                    for created, name, anchor, tag in sorted(recent, reverse=True))
-    recent_block = f'<details class="recent"><summary>近 90 天新建的上榜仓库 · {len(recent)} 个</summary><ul>{items}</ul></details>'
-    body = body.replace('</h1>', '</h1>' + recent_block, 1)
-    headline = re.sub('<[^>]+>', '', body.split('<h1>')[1].split('</h1>')[0])
-    body = body.replace('</tr>', '</tr>\n').replace('<div class="ent"', '\n<div class="ent"')
-    body = '\n'.join(line.rstrip() for line in body.splitlines() if line.strip())
+    brief = json.loads((folder / "brief.json").read_text())
+    picks = brief["picks"]
+    if len(picks) != 3 or len({pick[1] for pick in picks}) != 3:
+        raise ValueError("Choose three distinct projects")
+    parts = [
+        '<div class="brief">',
+        f'<header><b>GitHub 涨星日报</b><time>{escape(metrics["date"])}</time></header>',
+        f'<h1>{escape(brief["headline"])}</h1>',
+        f'<p class="lead">{escape(brief["lede"])}</p>',
+        '<section aria-label="今日精选">',
+    ]
+    periods = {"daily": "日榜", "weekly": "周榜", "monthly": "月榜"}
+    for period, repo, title, description in picks:
+        if projects[repo].get("reference_only"):
+            raise ValueError("Sensitive project in highlights")
+        row = next(row for row in current[period] if row["repo"] == repo)
+        parts.append(f"""<article>
+          <div class="byline">{repo_link(repo, projects[repo])}
+            <span>{periods[period]} +{row["gain"]:,} ★</span></div>
+          <h2>{escape(title)}</h2><p>{escape(description)}</p>
+        </article>""")
+    parts.append('</section><section class="boards"><h2>完整榜单</h2>')
+    for period, label in periods.items():
+        parts.append(f'<details id="{period}"><summary>{label}</summary><ol>')
+        for row in current[period]:
+            repo = row["repo"]
+            entry = projects[repo]
+            parts.append(f"""<li><div class="byline">{repo_link(repo, entry)}
+              <span>+{row["gain"]:,} ★</span></div><p>{escape(entry["tagline"])}</p></li>""")
+        parts.append('</ol></details>')
+    parts.append('''</section><footer>按各榜新增 Star 排序 · <a href="https://github.com/trending">GitHub Trending ↗</a></footer></div>''')
+    body = "\n".join(parts)
+    headline = brief["headline"]
+    if re.search(r"精简版|第\s*\d+\s*期|\{\{|待填", body):
+        raise ValueError("Review brief text")
     SNAPSHOT.with_suffix(".html").write_text(body + "\n")
     SNAPSHOT.write_text(json.dumps(dict(date=metrics["date"], headline=headline),
                                    ensure_ascii=False, indent=2) + "\n")
+
+
+def repo_link(repo, entry):
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        raise ValueError(repo)
+    if entry.get("reference_only"):
+        return f"<b>{escape(repo)}</b>"
+    return f'<a href="https://github.com/{repo}">{escape(repo)} ↗</a>'
 
 
 def report():
