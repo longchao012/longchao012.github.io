@@ -60,7 +60,7 @@
         col.start = (col.start + rows) % sutra.length;
       }
       const row = Math.floor(col.head);
-      ctx.font = (step - 4) + 'px "Songti SC", "Noto Serif CJK SC", SimSun, serif';
+      ctx.font = (step - 2) + 'px "Songti SC", "Noto Serif CJK SC", SimSun, serif';
       // Draw just the active trail, even on tall screens.
       for (let i = Math.max(0, Math.floor(col.head - length)); i < Math.min(row + 2, rows); i++) {
         const distance = col.head - i;
@@ -70,7 +70,7 @@
         if (alpha < .025) continue;
         const y = i * step + step - 2;
         ctx.globalAlpha = Math.min(1, alpha);
-        ctx.fillStyle = glow > .45 ? '#006549' : tail > .55 ? '#009565' : '#12ba81';
+        ctx.fillStyle = glow > .45 ? '#976000' : tail > .55 ? '#c5890a' : '#deaa29';
         if (glow > .2 && light > .5) ctx.shadowBlur = 9;
         ctx.fillText(sutra[(col.start + i) % sutra.length], x, y);
         ctx.shadowBlur = 0;
@@ -98,9 +98,9 @@
     canvas.width = width * scale;
     canvas.height = height * scale;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.shadowColor = '#39ffad';
+    ctx.shadowColor = '#ffcb47';
     columns = [];
-    for (let x = 4; x + 16 <= width; x += 21) {
+    for (let x = 4; x + 18 <= width; x += 23) {
       const near = Math.random() < .46;
       const step = near ? 20 : 17;
       const rows = Math.ceil(height / step);
