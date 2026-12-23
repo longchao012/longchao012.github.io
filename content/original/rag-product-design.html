@@ -82,7 +82,13 @@ retrieval:
 <p>schemas 负责定义系统中使用的数据模型。</p>
 <p>例如：</p>
 <pre><code>from pydantic import BaseModel
-from typing import Optional</code></pre>
+from typing import Optional
+
+class Chunk(BaseModel):
+    doc_id: str
+    content: str
+    version: str
+    page: Optional[int] = None</code></pre>
 <p>Document 表示完整文档，Chunk 表示切分后的知识片段。</p>
 <p>为什么需要区分两种数据结构？</p>
 <p>因为企业知识库中，用户上传的是一份完整文档，但真正参与向量检索的通常是文档拆分后的多个知识片段。</p>
@@ -124,7 +130,9 @@ from typing import Optional</code></pre>
 
 第二章：售后服务</code></pre>
 <p>切分后：</p>
-<p class="source-gap">此处示例待补充。</p>
+<pre><code>片段 01
+章节：第一章 / 产品介绍
+正文：本产品是一套企业智能客服系统，主要服务于售前咨询和售后服务。</code></pre><p>这里有个容易忽略的细节。第二章只有“售后服务”这个标题，正文还没出现。先把它记作后续段落的章节路径，不单独入库。否则用户一问售后，搜到的可能只有这四个字。</p>
 <p>在真实项目中，还需要为每个 Chunk 保留来源文档、章节、页码、版本和权限等元数据。</p>
 <p>Chunk 并不是越小越好，也不是越大越好。</p>
 <p>Chunk 太小，可能缺少完整语义；Chunk 太大，则可能包含大量无关内容，影响检索精度并增加上下文成本。</p>
@@ -186,15 +194,15 @@ from typing import Optional</code></pre>
 <ul><li>是否需要自动补全省略信息？</li></ul>
 <ul><li>是否支持复杂问题拆解？</li></ul>
 <ul><li>是否保留原始问题用于后续分析？</li></ul>
-<p>本文暂未被其它文档引用</p>
+
 <ul><li>查询改写失败时是否回退到原始问题？</li></ul>
 <p>需要注意，查询改写不能随意改变用户原本的意图。错误改写可能导致检索方向偏离，因此应当保留原始 Query，并对改写结果进行必要的验证。</p>
 <h4>1.2retrieval：知识检索</h4>
 <p>Retrieval 是 RAG 的核心模块之一，负责从知识库中找到与用户问题相关的内容。</p>
-<p>常见检索方式有：</p>
+<p>常见检索方式有关键词检索、向量检索和两路融合检索。</p>
 <p>在实际系统中，可以先通过向量检索和 BM25 分别召回候选内容，再进行结果融合。</p>
 <p>例如：</p>
-<pre><code>def retrieve(query, vector_db, bm25_index, top_k=10):
+<p><strong>伪代码</strong></p><pre><code>def retrieve(query, vector_db, bm25_index, top_k=10):
     vector_results = vector_db.search(
         query=query,
         top_k=top_k
@@ -203,7 +211,8 @@ from typing import Optional</code></pre>
     keyword_results = bm25_index.search(
         query=query,
         top_k=top_k
-    )</code></pre>
+    )
+    return fuse_by_rank(vector_results, keyword_results)[:top_k]</code></pre>
 <p>这里的 merge_results 可以采用 RRF（Reciprocal Rank Fusion）等方法融合不同检索结果。</p>
 <p>产品经理需要重点关注召回率、检索延迟、过滤条件和候选结果数量。</p>
 <p>尤其需要注意，检索结果必须在进入模型之前完成权限过滤，不能先召回无权限内容，再寄希望于大模型不使用这些内容。</p>
@@ -213,7 +222,7 @@ from typing import Optional</code></pre>
 <p>Rerank 的作用是进一步判断 Query 和候选 Chunk 之间的相关性，对结果重新排序，筛选出更加有价值的内容。</p>
 <p>常见方式是使用 Cross-Encoder 模型，对问题和候选文本进行联合计算。</p>
 <p>例如：</p>
-<p class="source-gap">此处示例待补充。</p>
+<div class="feishu-table-wrap"><table><thead><tr><th>问题：退款申请从哪里提交？</th><th>初排</th><th>重排</th></tr></thead><tbody><tr><td>退款多久能到账</td><td>第 1 位</td><td>第 3 位</td></tr><tr><td>退款申请入口及提交步骤</td><td>第 2 位</td><td>第 1 位</td></tr><tr><td>申请退款需要准备的材料</td><td>第 3 位</td><td>第 2 位</td></tr></tbody></table></div><p>这组顺序用来说明判断方法。问的是“从哪里提交”，能指出入口的段落应该排在前面。把问题换成“钱什么时候回来”，到账时间才该排第一。</p>
 <p>产品经理需要理解，Rerank 并不是简单地增加一个模型调用，而是在检索质量和系统成本之间寻找平衡。</p>
 <p>如果候选结果数量过大，Rerank 会增加计算成本和响应时间；如果候选结果数量过小，则可能在重排之前就已经遗漏正确答案。</p>
 <p>因此，需要通过测试集验证不同 Top-K 和 Rerank 策略的实际效果。</p>
@@ -268,7 +277,7 @@ from typing import Optional</code></pre>
 <h4>1.3generation：答案生成</h4>
 <p>Generation 负责将检索到的知识组织为模型可以理解的上下文，并生成最终答案。</p>
 <p>一个基本的生成逻辑如下：</p>
-<pre><code>def generate_answer(
+<p><strong>伪代码</strong></p><pre><code>def generate_answer(
     question,
     documents,
     llm,
@@ -290,7 +299,12 @@ from typing import Optional</code></pre>
         "answer": answer,
         "sources": [
             {
-                "doc_id": doc["doc_id"],</code></pre>
+                "doc_id": doc["doc_id"],
+                "page": doc.get("page"),
+            }
+            for doc in documents
+        ],
+    }</code></pre>
 <p>在实际生产环境中，还需要进一步处理引用位置、文档版本、答案置信度、拒答策略和异常情况。</p>
 <p>例如，用户询问某项制度，但检索结果中没有对应内容，系统不应该为了完成回答而自行补充规则。</p>
 <p>这也是 RAG 与普通大模型聊天的重要区别之一：回答需要有明确的知识依据。</p>
@@ -349,12 +363,15 @@ from typing import Optional</code></pre>
 <ul><li>Chunk 级权限：拆分后的知识片段是否继承原文档权限。</li></ul>
 <ul><li>查询级权限：检索时是否根据当前用户身份过滤候选知识。</li></ul>
 <p>例如：</p>
-<pre><code>def retrieve_with_acl(
+<p><strong>伪代码</strong></p><pre><code>def retrieve_with_acl(
     query,
     user,
     vector_db
 ):
-    allowed_departments = user.departments</code></pre>
+    allowed_departments = user.departments
+    if not allowed_departments:
+        return []
+    return vector_db.search(query=query, departments=allowed_departments)</code></pre>
 <p>以上代码仅展示权限过滤思路，实际项目需要根据数据库的过滤语法和权限模型实现。</p>
 <p>此外，还需要关注 Prompt Injection、敏感信息泄露、越权检索、恶意文件上传和模型输出安全等问题。</p>
 <p>尤其需要注意，文档中可能包含恶意指令，RAG 系统必须将检索内容视为不可信数据，不能允许知识文档覆盖系统指令或绕过权限策略。</p>
@@ -362,12 +379,12 @@ from typing import Optional</code></pre>
 <p>完成上述模块后，还需要通过服务接口和任务调度将各个模块连接起来。</p>
 <h4>1.1api：对外提供服务</h4>
 <p>API 模块通常基于 FastAPI 等框架构建，向前端应用或其他业务系统提供统一接口。</p>
-<p>常见接口包括：</p>
+<p>常见接口包括文档上传、索引状态查询、知识检索和回答反馈。</p>
 <p>产品经理需要关注接口背后的业务流程，例如文档上传后是否需要审核、索引是否异步执行、失败是否支持重试，以及用户能否查看任务状态。</p>
 <h4>1.2pipelines：管理完整处理链路</h4>
 <p>Pipeline 负责将不同功能模块组织成完整流程。</p>
 <p>离线索引 Pipeline：</p>
-<pre><code>def build_index(file):
+<p><strong>伪代码</strong></p><pre><code>def build_index(file):
     document = load_document(file)
 
     parsed = parse_document(document)
@@ -381,15 +398,14 @@ from typing import Optional</code></pre>
         vectors
     )
 
-    return {</code></pre>
+    return {"indexed": len(chunks)}</code></pre>
 <p>在线查询 Pipeline：</p>
-<pre><code>def query_pipeline(question, user):
+<p><strong>伪代码</strong></p><pre><code>def query_pipeline(question, user, vector_db, llm, prompt_template):
     query = rewrite_query(question)
 
-    documents = retrieve(
-        query=query,
-        user=user
-    )
+    documents = retrieve_with_acl(query, user, vector_db)
+    if not documents:
+        return {"answer": "没有找到可用资料", "sources": []}
 
     ranked_docs = rerank(
         query=query,
@@ -398,8 +414,11 @@ from typing import Optional</code></pre>
 
     answer = generate_answer(
         question=question,
-        documents=ranked_docs
-    )</code></pre>
+        documents=ranked_docs,
+        llm=llm,
+        prompt_template=prompt_template,
+    )
+    return answer</code></pre>
 <p>实际生产代码还需要加入异常处理、权限校验、日志记录、超时控制、缓存和引用信息处理。</p>
 <p>从产品视角来看，Pipeline 的价值在于明确系统的执行顺序、模块依赖和异常处理方式，便于研发、测试和产品团队围绕同一条业务链路协作。</p>
 <h4>1.3jobs：异步任务与定时任务</h4>

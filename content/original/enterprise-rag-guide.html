@@ -23,7 +23,7 @@
 <ul><li>需要多步推理和复杂计算的任务</li></ul>
 <ul><li>高度创意性的内容生成</li></ul>
 <ul><li>数据量极小（几十条记录以下）的场景——直接写进提示词更高效</li></ul>
-<p>本文暂未被其它文档引用</p>
+
 <ul><li>需要实时数据流处理的场景（如股票行情）</li></ul>
 <hr>
 <h2 id="section-2">二、RAG 如何工作？核心架构拆解</h2>
@@ -32,7 +32,7 @@
 <p>离线链路（数据准备）：</p>
 <figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-rag-guide-c56e78151e597fac.png" aria-label="查看原图：二、RAG 如何工作？核心架构拆解 · 配图"><img src="/assets/original/enterprise-rag-guide-c56e78151e597fac.png" alt="二、RAG 如何工作？核心架构拆解 · 配图" width="625" height="215" loading="lazy"></a></figure>
 <p>在线链路（查询处理）：</p>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>在线步骤</th><th>以“XR-7200 还能保修吗”为例</th></tr></thead><tbody><tr><td>理解问题</td><td>保留完整型号，识别保修资格这个意图</td></tr><tr><td>召回</td><td>按账号权限和文档有效期过滤，分别查型号和保修条款</td></tr><tr><td>重排</td><td>同型号、适用地区一致的条款优先</td></tr><tr><td>组装上下文</td><td>把期限、起算日和例外条款一起交给模型</td></tr><tr><td>回答</td><td>给出条款出处，缺购买日期就先问日期</td></tr></tbody></table></div>
 <a class="original-image" href="/assets/original/enterprise-rag-guide-920f242d87a6054a.jpg" aria-label="查看原图：二、RAG 如何工作？核心架构拆解 · 配图"><img src="/assets/original/enterprise-rag-guide-920f242d87a6054a.jpg" alt="二、RAG 如何工作？核心架构拆解 · 配图" width="1280" height="714" loading="lazy"></a>
 <h3>2.2 从"能用"到"好用"：进阶 RAG 架构</h3>
 <p>基础 RAG 在 PoC 阶段表现尚可，但放到生产环境中往往会暴露多种问题。以下是三种进阶架构模式：</p>
@@ -58,7 +58,7 @@
 <a class="original-image" href="/assets/original/enterprise-rag-guide-3e52cb0263fb8c40.jpg" aria-label="查看原图：三、文档解析：RAG 的&quot;地基工程&quot; · 配图"><img src="/assets/original/enterprise-rag-guide-3e52cb0263fb8c40.jpg" alt="三、文档解析：RAG 的&quot;地基工程&quot; · 配图" width="1280" height="714" loading="lazy"></a>
 <h3>3.3 腾讯云智能体开发平台的文档解析能力</h3>
 <p>腾讯云智能体开发平台内置了企业级文档解析引擎，支持 28+ 种文档格式的自动解析：</p>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>抽检样本</th><th>解析后看哪里</th></tr></thead><tbody><tr><td>双栏 PDF</td><td>读完左栏再进右栏，页眉页脚没有插进句子</td></tr><tr><td>扫描件</td><td>逐字核对型号中的 0 和 O，抽查小数点</td></tr><tr><td>电子表格</td><td>每行数值仍能对应列名、单位和合并表头</td></tr><tr><td>演示文稿</td><td>图注和结论保留在同一页，能回到原页</td></tr><tr><td>带标题的文档</td><td>同名小节能通过上级标题区分</td></tr></tbody></table></div>
 <blockquote><p><strong>数据参考</strong>：某大型酒店集团在接入腾讯云智能体开发平台后，客服知识库准确率达到 95% 以上，首 Token 响应时间控制在 5 秒以内，FAQ 维护量从 1000+ 条缩减至 100+ 条。</p></blockquote>
 <hr>
 <h2 id="section-4">四、分块策略：让知识"恰到好处"地被检索</h2>
@@ -68,7 +68,7 @@
 <ul><li>上下文窗口是否被浪费</li></ul>
 <ul><li>答案是否完整还是被截断</li></ul>
 <h3>4.2 主流分块策略对比</h3>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>方法</th><th>用在哪</th><th>最容易漏掉什么</th></tr></thead><tbody><tr><td>固定长度</td><td>快速跑一轮基线</td><td>段尾的限制条件可能落到下一块</td></tr><tr><td>语义分块</td><td>没有固定标题的访谈记录</td><td>话题相近的不同产品可能混在一起</td></tr><tr><td>递归分块</td><td>章节清楚的操作手册</td><td>先按标题、段落、句子依次切，超长表格另处理</td></tr><tr><td>滑动窗口</td><td>上下句依赖强的连续文本</td><td>相邻块重复，拼上下文前要去重</td></tr><tr><td>父子分块</td><td>有总则和例外的制度</td><td>用短条款检索，回取父段时再核对权限</td></tr></tbody></table></div>
 <a class="original-image" href="/assets/original/enterprise-rag-guide-25ec1c50fb251f97.jpg" aria-label="查看原图：四、分块策略：让知识&quot;恰到好处&quot;地被检索 · 配图"><img src="/assets/original/enterprise-rag-guide-25ec1c50fb251f97.jpg" alt="四、分块策略：让知识&quot;恰到好处&quot;地被检索 · 配图" width="1280" height="714" loading="lazy"></a>
 <h3>4.3 分块实战建议</h3>
 <p>推荐配置（适用于大多数企业场景）：</p>
@@ -85,7 +85,7 @@
 <ul><li>用户搜索特定产品型号"XR-7200"时，关键词匹配比语义检索更准确</li></ul>
 <ul><li>用户问"三包政策"时，语义检索能找到表述不同但含义相近的内容</li></ul>
 <p>混合检索的典型配置：</p>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>环节</th><th>一组可试的起点</th><th>检查方法</th></tr></thead><tbody><tr><td>范围</td><td>两路使用相同的租户、权限和版本条件</td><td>换账号重放同一问题</td></tr><tr><td>关键词</td><td>保留型号与错误码，各查前 20 条</td><td>看 XR-7200 是否被拆散</td></tr><tr><td>向量</td><td>用自然问法取前 20 条</td><td>用“三包”和“坏了能免费修吗”对照</td></tr><tr><td>融合</td><td>按片段 ID 合并，对每路名次累加 1/(60+名次)</td><td>未命中的一路不计分</td></tr><tr><td>重排</td><td>先试前 10 条重排，最多保留 3 条证据</td><td>证据不足时允许少返回或不回答</td></tr></tbody></table></div>
 <a class="original-image" href="/assets/original/enterprise-rag-guide-b0921b767364320b.png" aria-label="查看原图：五、向量数据库：选型与性能优化 · 配图"><img src="/assets/original/enterprise-rag-guide-b0921b767364320b.png" alt="五、向量数据库：选型与性能优化 · 配图" width="1280" height="714" loading="lazy"></a>
 
 <blockquote><p><strong>最佳实践</strong>：腾讯云智能体开发平台的知识库模块已经内置了混合检索能力，支持向量检索与关键词检索的自动融合，无需手动调权重。对于大多数企业场景，开箱即用的默认配置已经能达到很好的效果。</p></blockquote>
@@ -103,7 +103,7 @@
 <ol start="4"><li><strong>版本管理</strong>：建立文档更新→知识库同步的自动化流程</li></ol>
 <ol start="5"><li><strong>质量验收</strong>：用评估数据集验证解析和检索效果</li></ol>
 <h3>步骤三：检索策略调优</h3>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>失败样本</th><th>先查哪一步</th><th>只改一处再重跑</th></tr></thead><tbody><tr><td>准确型号搜不到</td><td>查看分词结果</td><td>保留带连字符的完整型号</td></tr><tr><td>换个说法就找不到</td><td>对照关键词和向量两路候选</td><td>为业务简称补同义表达</td></tr><tr><td>正确段落进了候选却没进提示词</td><td>记录融合前后和重排后的名次</td><td>扩大重排候选范围，观察延迟</td></tr><tr><td>引用了过期规则</td><td>按版本检查候选</td><td>在召回前排除失效文档</td></tr></tbody></table></div>
 <h3>步骤四：回答质量控制</h3>
 <p>检索只是第一步，生成环节同样需要严格控制：</p>
 <ul><li><strong>引用标注</strong>：每个回答标注来源文档，用户可一键溯源</li></ul>
@@ -112,7 +112,7 @@
 <ul><li><strong>答案一致性</strong>：相同问题在不同时间应给出一致的回答</li></ul>
 <h3>步骤五：持续监控与迭代</h3>
 <p>生产级 RAG 系统需要持续运营，而非一次性部署：</p>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>信号</th><th>复查动作</th><th>怎么确认修好</th></tr></thead><tbody><tr><td>新制度已经生效，仍然答旧条款</td><td>对齐发布时间、索引版本和缓存键</td><td>重放旧问题并点开新引用</td></tr><tr><td>无结果的问题变多</td><td>按产品和问法分组抽样</td><td>区分资料缺失与检索漏召</td></tr><tr><td>用户说出处不对</td><td>从引用跳回原页，检查表头和段落偏移</td><td>把错位样本放进回归集</td></tr><tr><td>高峰时回答变慢</td><td>分开看排队、检索、重排和首字耗时</td><td>在相同并发下复测 P95</td></tr></tbody></table></div>
 <hr>
 <h2 id="section-7">七、真实案例：RAG 在企业场景的落地效果</h2>
 <a class="original-image" href="/assets/original/enterprise-rag-guide-d0fc2bc3dcfcfc2d.jpg" aria-label="查看原图：七、真实案例：RAG 在企业场景的落地效果 · 配图"><img src="/assets/original/enterprise-rag-guide-d0fc2bc3dcfcfc2d.jpg" alt="七、真实案例：RAG 在企业场景的落地效果 · 配图" width="1280" height="714" loading="lazy"></a>

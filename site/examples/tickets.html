@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>企业工单管理系统</title>
+<style>
+*{box-sizing:border-box}body{margin:5vh auto;padding:0 5%;max-width:980px;
+background:#f4f6fb;color:#162441;font:16px/1.6 system-ui}
+h1{font-size:clamp(24px,5vw,34px);margin:0}h2{font-size:19px;margin:0}
+section,article{background:white;padding:20px;border:1px solid #dce2eb;
+border-radius:16px;margin:16px 0;overflow-wrap:anywhere}
+input,textarea,select,button{border:1px solid #ccd4e4;border-radius:8px;
+padding:10px;font:inherit;margin:6px 0;width:100%}
+button{background:#354bc2;color:white;width:auto;padding:9px 22px;cursor:pointer}
+textarea{display:block;resize:vertical}summary{cursor:pointer;font-weight:600}
+#stats{color:#364cb0;font-weight:600}#msg{color:#864315}
+</style>
+<h1>企业工单管理系统</h1>
+<p id="mode">本地示例 · SQLite 保存数据</p>
+<div id="stats"></div>
+<section><h2>新建工单</h2>
+<form id="add"><input name="title" aria-label="标题" placeholder="标题" maxlength="100" required>
+<textarea name="detail" aria-label="问题描述" placeholder="问题描述" maxlength="2000" required></textarea>
+<button>提交工单</button></form></section>
+<form id="find"><label>搜索标题或描述<input name="q" type="search"></label><button>查询</button></form>
+<p id="msg" role="status"></p><main></main>
+<script>
+const $ = selector => document.querySelector(selector)
+const states = ['待处理','处理中','已解决']
+$('#mode').textContent = '浏览器演示 · 请用虚构数据，刷新后重置'
+const tickets = [{id:1,title:'月报无法导出',detail:'选择上月后，导出按钮一直置灰。',status:states[0],result:''}]
+async function api(path, method='GET', data) {
+  if(method==='POST') {
+    const item = {...data,id:tickets.length+1,status:states[0],result:''}
+    tickets.unshift(item)
+    return item
+  }
+  if(method==='PATCH') return Object.assign(tickets.find(t=>t.id===Number(path.split('/').pop())),data)
+  if(path==='/stats') return Object.fromEntries(states.map(s=>[s,tickets.filter(t=>t.status===s).length]))
+  const q = new URLSearchParams(path.split('?')[1]).get('q')
+  return tickets.filter(t=>t.title.includes(q)||t.detail.includes(q))
+}
+function bind(form, action) {
+  form.onsubmit = async event => {
+    event.preventDefault()
+    const button = form.querySelector('button')
+    button.disabled = true
+    $('#msg').textContent = ''
+    try { await action(Object.fromEntries(new FormData(form))) }
+    catch (e) { $('#msg').textContent = e.message }
+    finally { button.disabled = false }
+  }
+}
+async function refresh() {
+  const q = $('#find').elements.q.value.trim()
+  const rows = await api('/tickets?q='+encodeURIComponent(q))
+  const counts = await api('/stats')
+  $('#stats').textContent = states.map(s=>s+' '+(counts[s]||0)).join('　')
+  $('main').textContent = rows.length ? '' : '暂无匹配工单'
+  for (const row of rows) {
+    const card = document.createElement('article')
+    card.innerHTML = `<details><summary></summary><p></p><form>
+      <label>状态<select name="status"></select></label>
+      <label>处理结果<textarea name="result" maxlength="2000"></textarea></label>
+      <button>保存</button></form></details>`
+    card.querySelector('summary').textContent = '#'+row.id+' · '+row.status+' · '+row.title
+    card.querySelector('p').textContent = row.detail
+    const form = card.querySelector('form')
+    for (const s of states) form.elements.status.add(new Option(s,s))
+    form.elements.status.value = row.status
+    form.elements.result.value = row.result
+    bind(form,async data=>{
+      if(data.status==='已解决' && !data.result.trim()) throw Error('请先写明处理结果')
+      await api('/tickets/'+row.id,'PATCH',data)
+      await refresh()
+      $('#msg').textContent = '已更新 #'+row.id
+    })
+    $('main').append(card)
+  }
+}
+bind($('#find'),refresh)
+bind($('#add'),async data=>{
+  if(!data.title.trim() || !data.detail.trim()) throw Error('标题和描述不能为空')
+  const item = await api('/tickets','POST',data)
+  $('#add').reset()
+  $('#find').reset()
+  await refresh()
+  $('#msg').textContent = '已创建 #'+item.id
+})
+refresh().catch(e=>$('#msg').textContent=e.message)
+</script>
+</html>

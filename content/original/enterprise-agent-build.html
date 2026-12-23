@@ -15,7 +15,7 @@
 <ol start="6"><li>评测与日志：版本变化可以比较，关键操作可以追踪。</li></ol>
 <p>这套结构以后也能迁移到招聘、销售、教育和 SaaS 服务。变化的是角色、知识、工具和风险边界，不变的是定义问题、生成方案、人工选择、实现和验收的过程。</p>
 <h3>AI 执行，人做选择</h3>
-<p>本文暂未被其它文档引用</p>
+
 <aside>🔔 <p>我给这个项目设定了一条协作规则：</p>
 <p>人说明业务目标、限制条件和不理解的地方；</p>
 <p>AI 搜集资料、拆解问题、生成备选并执行修改；</p>
@@ -147,7 +147,7 @@
 <p>Dribbble、Behance 和营销模板可以看氛围与构图，但不能证明企业流程应该怎样设计。</p>
 
 <h3>用六层拆解法把“好看”变成业务判断</h3>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>看哪一层</th><th>拿工单核验页举例</th></tr></thead><tbody><tr><td>使用人</td><td>当前是接单人还是复核人？两个人能做的操作不一样。</td></tr><tr><td>任务</td><td>这一步要判断能不能发出回复，先把待核验的原稿摆出来。</td></tr><tr><td>信息</td><td>型号、故障描述、引用的条款要能同时看到。</td></tr><tr><td>动作</td><td>点引用定位到原段落，修改回复时保留原稿。</td></tr><tr><td>状态</td><td>检索没有命中、模型还在生成、生成失败，各给一个明确提示。</td></tr><tr><td>后果</td><td>确认后谁能看到回复？重复点击会不会发两次？</td></tr></tbody></table></div>
 <p>参考页面上的内容如果不能映射回这些问题，就不能因为“别人有”而加入项目。</p>
 
 <h3>截图要配任务卡</h3>
@@ -272,7 +272,7 @@ AI 输出不能直接成为业务事实：所有权限、来源、风险和高�
 <a class="original-image" href="/assets/original/enterprise-agent-build-629470e6873619f1.png" aria-label="查看原图：第五部分：Vibe Coding前的技术选型 · 配图"><img src="/assets/original/enterprise-agent-build-629470e6873619f1.png" alt="第五部分：Vibe Coding前的技术选型 · 配图" width="1200" height="497" loading="lazy"></a>
 <p>文档索引、批量评测这类长任务不应该堵住页面请求。它们进入 Worker，并留下状态、重试、失败原因和幂等记录。</p>
 <h3> 03｜边界说明：每层负责什么，不负责什么</h3>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>位置</th><th>负责</th><th>边界</th></tr></thead><tbody><tr><td>页面</td><td>展示草稿、证据和待确认事项</td><td>按钮是否可见不能代替鉴权</td></tr><tr><td>API</td><td>核验身份、资源归属、当前状态和版本</td><td>不接受前端自报的操作者</td></tr><tr><td>检索</td><td>在可读范围内返回片段和出处</td><td>无证据就返回空集</td></tr><tr><td>模型适配层</td><td>把流式响应还原成草稿和引用候选</td><td>无权发送回复或关闭工单</td></tr><tr><td>数据库</td><td>在同一事务内记录状态变更和审计</td><td>写入失败时一并回滚</td></tr><tr><td>Worker</td><td>领取索引和评测任务，记录进度</td><td>重试时按任务键去重</td></tr></tbody></table></div>
 <p>一句话记住：<strong>改变业务事实的事情，必须经过 API、数据库和审计；模型和页面都不能绕过这一层。</strong></p>
 <h3> 04｜DeepSeek 真实流式与结构化输出验证</h3>
 <p>我只使用一张合成售后工单和一条合成知识规则，要求模型以 SSE 流式返回结构化结果：</p>
@@ -287,7 +287,7 @@ AI 输出不能直接成为业务事实：所有权限、来源、风险和高�
 <figure class="feishu-visual-block"><a class="original-image" href="/assets/original/enterprise-agent-build-1e7e987e4e7bf155.png" aria-label="查看原图：第五部分：Vibe Coding前的技术选型 · 配图"><img src="/assets/original/enterprise-agent-build-1e7e987e4e7bf155.png" alt="第五部分：Vibe Coding前的技术选型 · 配图" width="526" height="378" loading="lazy"></a></figure>
 <p>这个验证的正确结论不是“模型成功了”，而是：<strong>协议可以交给模型，业务可信度不能交给模型。</strong></p>
 <h3>05｜技术选型对比表 v0.1</h3>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>决策</th><th>当前选择</th><th>什么情况下重看</th></tr></thead><tbody><tr><td>主接口</td><td>已选择独立 TypeScript API</td><td>出现可复现的并发瓶颈再与 Go 比较</td></tr><tr><td>业务数据</td><td>已选择 PostgreSQL</td><td>用同一套事务与迁移用例比较 Prisma 和 Drizzle</td></tr><tr><td>异步任务</td><td>已选择数据库任务表，延后 Redis</td><td>积压影响在线查询时再拆</td></tr><tr><td>模型</td><td>DeepSeek 走统一适配层</td><td>更换模型时重跑流式、引用和异常用例</td></tr><tr><td>中文检索</td><td>暂选关键词与向量双路召回</td><td>用同一批型号、别名和口语问法验证召回</td></tr><tr><td>部署</td><td>延后确定云环境</td><td>先验证备份、恢复和回滚</td></tr></tbody></table></div>
 <p>“已选择”表示已有本项目的验证证据；“暂选”是方向明确、正式开发还需验证；“延后”不是不好，而是现在引入会增加不必要的复杂度。</p>
 <h3> 06｜最终选型与淘汰理由</h3>
 <p><strong>第一版技术组合</strong></p>
@@ -318,7 +318,7 @@ PostgreSQL
 <ol start="9"><li>关键允许、拒绝、失败、重试、确认、转人工都写审计；不写入密钥、完整 token 或未脱敏数据。</li></ol>
 <ol start="10"><li>每轮只做一个实验或验收项；改完保存测试文档或截图。没有证据，就写“待验证”。</li></ol>
 <h3>08｜交付完成度审计</h3>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>要验收什么</th><th>拿什么核对</th><th>什么情况下退回</th></tr></thead><tbody><tr><td>写入边界</td><td>越权请求的响应和数据库前后快照</td><td>接口报错，记录却已经改变</td></tr><tr><td>模型输出</td><td>原始事件、解析结果和引用校验记录</td><td>断流的半句话进入正式回复</td></tr><tr><td>任务恢复</td><td>同一个任务重复投递的执行记录</td><td>多出一份索引或重复发送</td></tr><tr><td>尚未定案的选型</td><td>候选方案、测试数据、负责人</td><td>只有结论，复现不了比较过程</td></tr></tbody></table></div>
 <p>这就是技术选型真正该交付的东西：不是一张“技术栈推荐表”，而是一份让 AI 可以执行、让产品负责人可以判断、让后续开发不会偏航的任务书与证据链。</p>
 
 <h2 id="section-6">第六部分：生成开发任务</h2>
@@ -341,7 +341,7 @@ PostgreSQL
 <h3>再把第一版拆成 D01–D10</h3>
 <p>我们最终得到 1 份总任务书、10 份阶段任务书和 1 份执行状态索引。</p>
 <a class="original-image" href="/assets/original/enterprise-agent-build-891098e8cd4867d7.png" aria-label="查看原图：第六部分：生成开发任务 · 配图"><img src="/assets/original/enterprise-agent-build-891098e8cd4867d7.png" alt="第六部分：生成开发任务 · 配图" width="1200" height="720" loading="lazy"></a>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>阶段</th><th>交付</th><th>进入下一步之前</th></tr></thead><tbody><tr><td>D01</td><td>数据模型与迁移</td><td>验证冲突、事务回滚和重新建库</td></tr><tr><td>D02</td><td>会话和权限</td><td>跨团队访问被拒绝</td></tr><tr><td>D03</td><td>工单工作台</td><td>同一工单并发领取只能成功一次</td></tr><tr><td>D04</td><td>知识版本与检索</td><td>能从命中片段找到有效原文</td></tr><tr><td>D05</td><td>模型运行记录</td><td>断流后仍可识别未完成的原稿</td></tr><tr><td>D06</td><td>人工确认</td><td>能比对原稿、修改稿和确认人</td></tr><tr><td>D07</td><td>固定评测集</td><td>按知识和运行版本重放失败样本</td></tr><tr><td>D08</td><td>审计与异常复核（建议）</td><td>查漏记的操作、重复任务和失败重试</td></tr><tr><td>D09</td><td>全链路验收</td><td>用同一张工单走完主流程和失败分支</td></tr><tr><td>D10</td><td>部署与恢复</td><td>验证环境配置、备份和回退</td></tr></tbody></table></div>
 <p>这个顺序不是按页面排列，而是按依赖排列。</p>
 <p>D05 的 AI 运行依赖 D03 的工单和 D04 的知识；否则模型只能面对临时拼接的数据。</p>
 <p>D06 的人工确认依赖 D05 已经保存 AI 原稿；否则无法比较 AI 建议和人工终稿。</p>
@@ -384,7 +384,15 @@ PostgreSQL
 → 冻结后进入下一阶段</code></pre>
 <p>人的工作不再是逐行指导 AI 写代码，而是做四种选择：范围是否正确、验收是否足够、风险是否可以接受、是否允许进入下一阶段。</p>
 <h3>可以直接交给 AI 的总控 Prompt</h3>
-<p class="source-gap">此处示例待补充。</p>
+<pre><code>读完 D00、任务索引和当前阶段的任务书，先告诉我三件事：
+上一步留下了哪些可用的输入？本轮只验收哪一件事？哪些文件会改？
+缺少前置证据就停下来，列出缺什么。不要替我扩大范围。
+
+先给出一个能复现问题的例子，再做最小改动。
+用同一份输入重跑，另测一条会被拒绝的路径。
+交付时列出改动、验证命令、实际输出和仍未验证的部分。
+涉及权限放宽、删除数据或向外发送消息，先等我确认。
+通过测试后把索引更新为“待人工验收”，等我确认后再进入下一阶段。</code></pre>
 <p>这段 Prompt 的重点不是让 AI 更努力，而是让 AI 知道自己什么时候应该停、应该证明什么、什么时候必须把决定还给人。</p>
 <h3>这个阶段最终交付了什么</h3>
 <p>目前，我们已经完成：</p>
@@ -508,7 +516,12 @@ PostgreSQL
 <ul><li>检索延迟和成本。</li></ul>
 <p>当知识规模、并发或隔离要求真正成为瓶颈时，再比较独立中文检索服务或托管向量库。第一版没有提前增加一个平台和同步链路。</p>
 <p>可以直接交给 AI 的 RAG 验收要求：</p>
-<p class="source-gap">此处示例待补充。</p>
+<pre><code>请用同一条售后问题跑四遍，把每次返回的文档版本、片段编号和原文位置列出来。
+1. 用完整型号提问，再换成业务常用的简称，核对两次引用。
+2. 换成无权访问该文档的账号。检查召回候选、摘要和引用，均不得出现该内容。
+3. 发布新版本并撤下旧版，重复原问题，确认引用指向新条款。
+4. 问一条资料里没有答案的问题。记下缺少的条件，返回补问或转人工。
+保留每次的查询条件、候选顺序和耗时。失败时注明从哪一步开始偏离预期。</code></pre>
 <p>完成 D04 后，模型终于有了受控、可追溯的企业上下文。下一步不是让 DeepSeek 直接替客服回复，而是把真实流式输出接入来源校验、风险规则和 Human-in-the-loop。</p>
 
 <h2 id="section-9">第九部分：验收AI做的网站</h2>

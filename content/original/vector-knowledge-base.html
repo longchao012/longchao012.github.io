@@ -10,7 +10,7 @@
 <ul><li>向量比其它媒介的综合信息能力更强，当传统数据库存储文字、声音、图像、视频等多种媒介时，很难去将上述多种媒介构建起关联与跨模态的查询方法；但是向量却可以通过多种向量模型将多种数据映射成统一的向量形式。</li></ul>
 <p>在搭建 RAG 系统时，我们往往可以通过使用向量模型来构建向量，我们可以选择：</p>
 <ul><li>使用各个公司的 Embedding API；</li></ul>
-<p>本文暂未被其它文档引用</p>
+
 <ul><li>在本地使用向量模型将数据构建为向量。</li></ul>
 <h3>3.1.2 向量数据库</h3>
 <p>向量数据库是用于高效计算和管理大量向量数据的解决方案。向量数据库是一种专门用于存储和检索向量数据（embedding）的数据库系统。它与传统的基于关系模型的数据库不同，它主要关注的是向量数据的特性和相似性。</p>
@@ -28,7 +28,15 @@
 <ul><li>MIRACL得分为embedding model在检索任务上的平均得分。</li></ul>
 <p>从以上三个embedding model我们可以看出text-embedding-3-large有最好的性能和最贵的价格，当我们搭建的应用需要更好的表现且成本充足的情况下可以使用；text-embedding-3-small有着较好的性能跟价格，当我们预算有限时可以选择该模型；而text-embedding-ada-002是OpenAI上一代的模型，无论在性能还是价格都不如及前两者，因此不推荐使用。</p>
 <pre><code>import os
-from openai import OpenAI</code></pre>
+from openai import OpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
+client = OpenAI()
+response = client.embeddings.create(
+    model="text-embedding-3-small",
+    input=["要生成 embedding 的输入文本。"],
+)</code></pre>
 <p>API返回的数据为json格式，除object向量类型外还有存放数据的data、embedding model 型号model以及本次 token 使用情况usage等数据，具体如下所示：</p>
 <pre><code>{
   "object": "list",
@@ -62,8 +70,10 @@ print(f'本次token使用情况为：{response.usage}')</code></pre>
 本次token使用情况为：Usage(prompt_tokens=12, total_tokens=12)</code></pre>
 <h3>3.2.2 使用文心千帆API</h3>
 <p>Embedding-V1是基于百度文心大模型技术的文本表示模型，Access token为调用接口的凭证，使用Embedding-V1时应先凭API Key、Secret Key获取Access token，再通过Access token调用接口来embedding text。同时千帆大模型平台还支持bge-large-zh等embedding model。</p>
-<pre><code>import requests
-import json</code></pre>
+<p><strong>伪代码</strong></p><pre><code>取得有权使用的访问凭据
+向向量服务提交一组测试文本
+检查响应状态，失败时记录错误并停止
+response = 解析返回的 JSON</code></pre>
 <p>Embedding-V1每次embedding除了有单独的id外，还有时间戳记录embedding的时间。</p>
 <pre><code>print('本次embedding id为：{}'.format(response['id']))
 print('本次embedding产生时间戳为：{}'.format(response['created']))</code></pre>
@@ -87,7 +97,7 @@ xunfei_embedding = Embeddingmodel(
     spark_embedding_domain="para"
     )
 
-text = {"content":'要生成 embedding 的输入文本。',"role":"user"}</code></pre>
+text = {"content":'要生成 embedding 的输入文本。',"role":"user"}</code></pre><p><strong>伪代码</strong></p><pre><code>response = 调用当前版本的段落编码接口(xunfei_embedding, text)，取出首条向量</code></pre>
 <pre><code>print(f'生成的embedding长度为：{len(response)}')
 print(f'embedding（前10）为: {response[:10]}')</code></pre>
 <pre><code>生成的embedding长度为：2560
@@ -100,7 +110,12 @@ def zhipu_embedding(text: str):
     api_key = os.environ['ZHIPUAI_API_KEY']
     client = ZhipuAI(api_key=api_key)
     response = client.embeddings.create(
-        model="embedding-3",</code></pre>
+        model="embedding-3",
+        input=[text],
+    )
+    return response
+
+response = zhipu_embedding("要生成 embedding 的输入文本。")</code></pre>
 <p>response为zhipuai.types.embeddings.EmbeddingsResponded类型，我们可以调用object、data、model、usage来查看response的embedding类型、embedding、embedding model及使用情况。</p>
 <pre><code>print(f'response类型为：{type(response)}')
 print(f'embedding类型为：{response.object}')
@@ -123,15 +138,17 @@ embedding（前10）为: [-0.0042974288, 0.040918995, -0.0036798029, 0.034753118
 <p>对于PDF 文档，我们可以使用 LangChain 的 PyMuPDFLoader 来读取知识库的 PDF 文件。PyMuPDFLoader 是 PDF 解析器中速度最快的一种，结果会包含 PDF 及其页面的详细元数据，并且每页返回一个文档。</p>
 <pre><code>from langchain_community.document_loaders import PyMuPDFLoader
 
-# 创建一个 PyMuPDFLoader Class 实例，输入为待加载的 pdf 文档路径</code></pre>
-<p>文档加载后储存在 pages 变量中:</p>
+# 创建一个 PyMuPDFLoader Class 实例，输入为待加载的 pdf 文档路径
+loader = PyMuPDFLoader("../../data_base/knowledge_db/pumkin_book/pumpkin_book.pdf")
+pdf_pages = loader.load()</code></pre>
+<p>文档加载后储存在 pdf_pages 变量中:</p>
 <ul><li>page 的变量类型为 List</li></ul>
 <ul><li>打印 pages 的长度可以看到 pdf 一共包含多少页</li></ul>
 <pre><code>print(f"载入后的变量类型为：{type(pdf_pages)}，",  f"该 PDF 一共包含 {len(pdf_pages)} 页")</code></pre>
 <pre><code>载入后的变量类型为：&lt;class 'list'&gt;， 该 PDF 一共包含 196 页</code></pre>
 <p>page 中的每一元素为一个文档，变量类型为 langchain_core.documents.base.Document, 文档变量类型包含两个属性</p>
 <ul><li>page_content 包含该文档的内容。</li></ul>
-<ul><li>meta_data 为文档相关的描述性数据。</li></ul>
+<ul><li>metadata 为文档相关的描述性数据。</li></ul>
 <pre><code>pdf_page = pdf_pages[1]
 print(f"每一个元素的类型：{type(pdf_page)}.",
     f"该文档的描述性数据：{pdf_page.metadata}",
@@ -164,7 +181,7 @@ md_pages = loader.load()</code></pre>
 <pre><code>md_page = md_pages[0]
 print(f"每一个元素的类型：{type(md_page)}.",
     f"该文档的描述性数据：{md_page.metadata}",
-    f"查看该文档的内容:\n{md_page.page_content[0:][:200]}", </code></pre>
+    f"查看该文档的内容:\n{md_page.page_content[:200]}", sep="\n")</code></pre>
 <pre><code>每一个元素的类型：&lt;class 'langchain_core.documents.base.Document'&gt;.
 ------
 该文档的描述性数据：{'source': '../../data_base/knowledge_db/prompt_engineering/1. 简介 Introduction.md'}
@@ -236,12 +253,27 @@ print(md_page.page_content)</code></pre>
 <ul><li>Language(): 用于 CPP、Python、Ruby、Markdown 等。</li></ul>
 <ul><li>NLTKTextSplitter(): 使用 NLTK（自然语言工具包）按句子分割文本。</li></ul>
 <ul><li>SpacyTextSplitter(): 使用 Spacy按句子的切割文本。</li></ul>
-<p class="source-gap">此处示例待补充。</p>
+<p>沿用前面读出的 pdf_pages 和 md_pages。先把两组文档放到一起，保留每一页的来源信息。整本书拼成一个字符串，等到要标注引用页码时就麻烦了。</p><pre><code>from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+docs = [d for d in [*pdf_pages, *md_pages] if d.page_content.strip()]
+if not docs:
+    raise ValueError("没有读到正文，先检查文件路径和解析结果")</code></pre>
 <pre><code># 知识库中单段文本长度
 CHUNK_SIZE = 500
 
-# 知识库中相邻文本重合长度</code></pre>
-<p class="source-gap">此处示例待补充。</p>
+# 知识库中相邻文本重合长度
+CHUNK_OVERLAP = 50
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=CHUNK_SIZE,
+    chunk_overlap=CHUNK_OVERLAP,
+    separators=["\n\n", "\n", "。", "；", " ", ""],
+    length_function=len,
+    add_start_index=True,
+)
+split_docs = splitter.split_documents(docs)
+for part in split_docs[:3]:
+    print(part.metadata, len(part.page_content))
+    print(part.page_content[:80])</code></pre><p>先看前三块的开头，检查页眉有没有反复出现，句子是否从中间断掉。这里的 50 是期望重叠的字符数，分隔符的位置会影响实际重叠长度。下面是原样本的输出，换一批文档总数也会变。</p>
 <pre><code>print(f"切分后的字符数（可以用来大致评估 token 数）：{sum([len(doc.page_content) for doc in split_docs])}")</code></pre>
 <pre><code>切分后的字符数（可以用来大致评估 token 数）：305816</code></pre>
 <p>注：如何对文档进行分割，其实是数据处理中最核心的一步，其往往决定了检索系统的下限。但是，如何选择分割方式，往往具有很强的业务相关性——针对不同的业务、不同的源数据，往往需要设定个性化的文档分割方式。因此，在本章，我们仅简单根据 chunk_size 对文档进行分割。对于有兴趣进一步探索的读者，欢迎阅读我们第三部分的项目示例来参考已有的项目是如何进行文档分割的。</p>
@@ -269,7 +301,15 @@ for root, dirs, files in os.walk(folder_path):
         file_path = os.path.join(root, file)
         file_paths.append(file_path)
 print(file_paths[:3])</code></pre>
-<p class="source-gap">此处示例待补充。</p>
+<pre><code>from pathlib import Path
+
+file_paths = sorted(p for p in file_paths
+                    if Path(p).suffix.lower() in {".md", ".pdf"}
+                    and not Path(p).name.startswith("._"))
+if not file_paths:
+    raise FileNotFoundError(f"目录里没有可读的 PDF 或 Markdown：{folder_path}")
+for path in file_paths[:3]:
+    print(Path(path).name, Path(path).stat().st_size, "bytes")</code></pre>
 <pre><code>from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.document_loaders import UnstructuredMarkdownLoader
 
@@ -277,7 +317,7 @@ from langchain_community.document_loaders import UnstructuredMarkdownLoader
 loaders = []
 
 for file_path in file_paths:
-    file_type = file_path.split('.')[-1]
+    file_type = file_path.split('.')[-1].lower()
     if file_type == 'pdf':
         loaders.append(PyMuPDFLoader(file_path))
     elif file_type == 'md':
@@ -288,8 +328,10 @@ texts = []
 for loader in loaders: texts.extend(loader.load())</code></pre>
 <p>载入后的变量类型为langchain_core.documents.base.Document, 文档变量类型同样包含两个属性</p>
 <ul><li>page_content 包含该文档的内容。</li></ul>
-<ul><li>meta_data 为文档相关的描述性数据。</li></ul>
-<pre><code>text = texts[1]
+<ul><li>metadata 为文档相关的描述性数据。</li></ul>
+<pre><code>if not texts:
+    raise ValueError("文件已找到，但解析结果为空")
+text = next((t for t in texts if "Summarizing" in t.metadata.get("source", "")), texts[0])
 print(f"每一个元素的类型：{type(text)}.",
     f"该文档的描述性数据：{text.metadata}",
     f"查看该文档的内容:\n{text.page_content[0:]}",
@@ -304,8 +346,18 @@ print(f"每一个元素的类型：{type(text)}.",
 在繁忙的信息时代，小明是一名热心的开发者，面临着海量的文本信息处理的挑战。他需要通过研究无数的文献资料来为他的项目找到关键的信息，但是时间却远远不够。在他焦头烂额之际，他发现了大型语言模型（LLM）的文本摘要功能。
 
 这个功能对小明来说如同灯塔一样，照亮了他处理信息海洋的道路。LLM 的强大能力在于它可以将复杂的文本信息简化，提炼出关键的观点，这对于他来说无疑是巨大的帮助。他不再需要花费大量的时间去阅读所有的文档，只需要用 LLM 将它们概括，就可以快速获取到他所需要的信息。</code></pre>
-<p class="source-gap">此处示例待补充。</p>
+<p>上面打印的是教材原文。下面几条商品评论是教材里的摘要练习，不能直接当成切分结果。拿到评论原文后，可以逐条处理，保留编号，免得把台灯的售后问题写进牙刷的评价里。</p><p><strong>伪代码</strong></p><pre><code>逐条读取（编号，评论原文）：
+    摘要 = 概括商品、实际体验和售后结果，原文没提到的略过
+    对照原文复查价格、日期和否定词
+    输出 编号、摘要</code></pre><p>教材中的输出示例：</p>
 <p>评论1:  熊猫公仔是生日礼物，女儿喜欢，软可爱，面部表情和善。价钱有点小，快递提前一天到货。</p>
 <p>评论2:  漂亮卧室灯，储物功能，快速送达，灯线问题，快速解决，容易装配，关心用户和产品。</p>
 <p>评论3:  这款电动牙刷电池续航好，但牙刷头太小，价格合理，清洁效果好。</p>
-<p>评论4:  该评论提到了一个17件套装的产品，在11月份有折扣销售，但在12月份价格上涨。评论者提到了产品的外观和使用方法，并提到了产品质量下降的问题。最后，评论者提到他们购买了另一台搅拌机。</p>
+<p>评论4:  该评论提到了一个17件套装的产品，在11月份有折扣销售，但在12月份价格上涨。评论者提到了产品的外观和使用方法，并提到了产品质量下降的问题。最后，评论者提到他们购买了另一台搅拌机。</p><h3>3.4.2 写入后，拿一条问题查回来</h3><p>先挑一页能人工核对的内容。例如上面的《文本概括》，用“怎么把长评论缩成一句话”去查。第一次跑通时，先看返回的是哪一页，别急着让模型写答案。</p><p><strong>伪代码</strong></p><pre><code>片段列表 = splitter.split_documents(texts)
+对每个片段：
+    键 = (文档标识, 版本, 页码或章节, 起始位置)
+    向量 = 用选定的嵌入模型编码(片段正文)
+    按键写入或更新(向量, 正文, 来源, 可见范围)
+问题向量 = 用同一模型的查询模式编码("怎么把长评论缩成一句话")
+命中 = 在当前账号可读的有效版本内检索(问题向量, 前3条)
+逐条打印(命中里的文件名、页码、片段开头)</code></pre><p>同一批文件再导入一次，片段数不应翻倍。试着删掉一段再发布新版本，旧句子也不该继续被搜到。</p>

@@ -11,7 +11,7 @@
 <ol start="4"><li><strong>search 和 Prompt工程：</strong>对于查找的问题先通过向量数据库检索，然后将召回的文件原文，通过 Prompt 加工提供给LLM</li></ol>
 <ol start="5"><li><strong>输出答案：</strong>LLM 根据 Prompt 生成答案输出</li></ol>
 <h4><strong>参考代码：</strong></h4>
-<pre><code>from langchain_openai import ChatOpenAI
+<p>以下示例保留各方案的关键代码片段。对照伪代码看，重点是每次检索之后还要做什么。</p><pre><code>from langchain_openai import ChatOpenAI
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import LanceDB
 from langchain.schema import Document
@@ -24,11 +24,16 @@ class NaiveRAG:
         self.llm = ChatOpenAI(model="gpt-5", temperature=0)
         # 使用轻量级的all-MiniLM-L6-v2模型，仅80MB
         self.embeddings = HuggingFaceEmbeddings(
-            model_name="sentence-transformers/all-MiniLM-L6-v2",</code></pre>
+            model_name="sentence-transformers/all-MiniLM-L6-v2",
+        )</code></pre>
+<p><strong>伪代码</strong></p><pre><code>切分文档并保留出处
+建立向量索引
+召回与问题最接近的片段
+根据片段回答并列出出处</code></pre>
 <h2 id="section-2">2.Multi-Head RAG</h2>
 <h4><strong>简介：</strong></h4>
 <aside>⭕ <p>Multi-Head RAG 借鉴了 Transformer 的多头注意力机制，利用模型不同注意力头捕获的多样化语义特征进行并行检索。</p></aside>
-<p>本文暂未被其它文档引用</p>
+
 <h4><strong>架构：</strong></h4>
 <a class="original-image" href="/assets/original/rag-eight-architectures-360b54c0c9706ca0.png" aria-label="查看原图：2.Multi-Head RAG · 配图"><img src="/assets/original/rag-eight-architectures-360b54c0c9706ca0.png" alt="2.Multi-Head RAG · 配图" width="1280" height="659" loading="lazy"></a>
 <h4><strong>实现步骤：</strong></h4>
@@ -63,6 +68,10 @@ class MultiHeadEmbeddings(Embeddings):
             outputs = self.model(**inputs, output_hidden_states=True)
         hidden_states = outputs.hidden_states[-2]  # 倒数第二层</code></pre>
 
+<p><strong>伪代码</strong></p><pre><code>分别计算不同表示下的查询向量
+各自在对应索引中检索
+按片段编号合并排名
+对比单路召回</code></pre>
 <h2 id="section-3">3.Corrective RAG</h2>
 <h4><strong>简介：</strong></h4>
 <aside>⭕ <p>Corrective RAG 在传统 RAG 基础上引入了文档质量评估和自我修正机制。对检索到的每个文档进行相关性评分（Correct/Incorrect/Ambiguous），对于质量不足的检索结果，搜索外部知识源进行补充。</p></aside>
@@ -76,7 +85,15 @@ class MultiHeadEmbeddings(Embeddings):
 <ol start="5"><li><strong>文档重组：</strong>将评估为相关的文档和补充搜索结果重新组织，去除冗余信息</li></ol>
 <ol start="6"><li><strong>答案生成：</strong>基于修正后的高质量上下文生成最终答案</li></ol>
 <h4><strong>参考代码：</strong></h4>
-<p class="source-gap">此处示例待补充。</p>
+<p><strong>伪代码</strong></p><pre><code>候选 = 在用户可读的有效文档里检索(问题)
+证据 = 逐段筛出能回答问题且适用当前型号的条款(候选)
+如果 证据不足 且 问题允许公开检索：
+    公开问法 = 去掉姓名、工单号和内部资料后重新表述(问题)
+    补充 = 查询允许访问的公开来源(公开问法)
+    证据 = 按来源和版本去重(证据 + 核对适用范围后的补充)
+如果 条款互相冲突 或 证据仍不足：
+    返回 缺失的条件和待核实的出处，交给人工确认
+返回 只依据证据生成的回答及逐条引用</code></pre><p>例如厂商网页可以补充公开的规格参数，但一份内部采购合同能否延期保修，要回到合同条款里查。</p>
 
 <h2 id="section-4">4.Agentic RAG  </h2>
 <h4>简介： </h4>
@@ -118,6 +135,10 @@ class AgenticRAG:
     def build_index(self, documents: List[str]):
         """构建向量索引"""</code></pre>
 
+<p><strong>伪代码</strong></p><pre><code>列出当前缺少的事实
+选择允许使用的工具
+记录返回的证据
+证据够用就回答，达到调用上限就报告缺口</code></pre>
 <h2 id="section-5">5.Graph RAG  </h2>
 <h4>简介： </h4>
 <aside>⭕ <p>Graph RAG 将知识图谱技术与 RAG 相结合，通过从文档中抽取实体和关系构建知识图谱，并进行社区检测和摘要生成。 </p></aside>
@@ -155,8 +176,15 @@ class GraphRAG:
     def extract_entities_and_relations(self, text: str) -&gt; Dict:
         """使用LLM抽取实体和关系"""
         prompt = ChatPromptTemplate.from_template(
-            """从以下文本中抽取实体和关系，返回JSON格式：</code></pre>
+            """从以下文本中抽取实体和关系，返回JSON格式：
+            输出实体列表和关系三元组，每条关系附原文证据。文本：{text}"""
+        )
+        return (prompt | self.llm).invoke({"text": text})</code></pre>
 
+<p><strong>伪代码</strong></p><pre><code>抽取实体和关系
+核对原句
+从问题中的实体出发查相邻关系
+沿关系回到原文再回答</code></pre>
 <h2 id="section-6">6.Self RAG</h2>
 <h4><strong>简介：</strong></h4>
 <aside>⭕ <p>Self RAG 提供给模型自我评估和决策能力，它通过四个反思标记（Retrieve/ISREL/ISSUP/ISUSE）来判断：是否需要检索、文档是否相关、答案是否被支持、答案是否有用，模型会生成多个候选答案并综合评分，选择最优结果输出。</p></aside>
@@ -195,8 +223,14 @@ class SelfRAG:
     def build_index(self, documents: List[str]):
         """构建向量索引"""
         docs = [Document(page_content=d) for d in documents]
-        self.vectorstore = LanceDB.from_documents(</code></pre>
+        self.vectorstore = LanceDB.from_documents(
+            docs, self.embeddings, connection=self.db
+        )</code></pre>
 
+<p><strong>伪代码</strong></p><pre><code>判断是否需要查资料
+检索并生成草稿
+逐句核对引用
+对缺证据的句子补查或删去</code></pre>
 <h2 id="section-7">7.Adaptive RAG</h2>
 <h4><strong>简介：</strong></h4>
 <aside>⭕ <p>Adaptive RAG 根据查询的类型和复杂度动态选择最优的处理策略。</p></aside>
@@ -297,6 +331,7 @@ class AdaptiveRAG:
         current_query = query
         retriever = self.vectorstore.as_retriever(search_kwargs={"k": 2})</code></pre>
 
+<p><strong>伪代码</strong></p><pre><code>简单问题直接检索；多跳问题先找中间实体，再用它补查。没有新增证据或达到最大跳数就停止。</code></pre>
 <h2 id="section-8">8.SFR RAG</h2>
 <h4><strong>简介：</strong></h4>
 <aside>⭕ <p>SFR RAG（Salesforce Research RAG）是工业级高质量 RAG 的最佳实践。它采用经过指令微调的高性能 embedding 模型（如 BGE），结合 Cross-Encoder 重排序、上下文压缩、引用生成和质量验证等多项优化技术。</p></aside>
@@ -314,4 +349,7 @@ class AdaptiveRAG:
 from langchain_community.embeddings import HuggingFaceBgeEmbeddings
 from langchain_community.vectorstores import LanceDB
 from langchain_community.cross_encoders import HuggingFaceCrossEncoder
-from langchain.retrievers.document_compressors import CrossEncoderReranker</code></pre>
+from langchain.retrievers.document_compressors import CrossEncoderReranker</code></pre><p><strong>伪代码</strong></p><pre><code>先召回候选段落
+将问题与各段落成对打分
+保留靠前且不重复的证据
+生成带出处的答复</code></pre>

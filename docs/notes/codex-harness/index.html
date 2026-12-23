@@ -96,13 +96,13 @@
 <p>OpenAI 实践里最强调的一点：在 AGENTS.md 里显式列出验证命令，把"怎么确认做对了"变成仓库的一部分。Codex 的工程流程里，测试、CI、文档、可观测性配置——全部由 Codex 生成，并且全部是"可执行的验证路径"。模型能力强但不可靠的解法，不是祈祷模型自觉，而是让<strong>验证路径成为 harness 的默认组件</strong>。</p>
 <p>codex exec 在 CI 里的用法就是这个理念的产品化：它可以跑有边界的 agent 工作流、输出 JSON Lines 事件流、按 JSON Schema 约束最终输出，天然适合接进 CI 流水线做自动修复。OpenAI 官方还提供了 <a href="https://github.com/openai/codex-action" rel="noopener noreferrer">openai/codex-action</a> GitHub Action，专门为 CI 场景降低了 API key 暴露风险。</p>
 <h2 id="section-9">围绕真实工作流构建软件</h2>
-<p>本文暂未被其它文档引用</p>
+
 <p>OpenAI 在《Codex as a platform》里反复强调的一个观点，值得单独拎出来：</p>
 <blockquote><p>与其要求每个团队把他们原本熟悉的工作流搬进一个通用代码助手，不如把 agent 带进那些围绕真实工作设计的软件里。</p></blockquote>
 <p>安全分析师看的是预警队列、受影响的服务状态；客服工程师看的是账户历史、产品日志；产品经理看的是需求看板。对这些真实的打工人来说，重要的不是那个聊天框，而是他们眼前的业务看板——<strong>界面本身就是最重要的上下文</strong>。</p>
 <p>OpenAI 用一个叫 Relay 的示例应用演示了这种模式：在虚构的发货看板旁嵌入 Codex agent，连接应用拥有的 MCP 工具，凡是有后果的写入操作都需要人类审批。harness 负责智能体循环、会话状态、流式活动和工具交互；产品继续拥有自己的看板、记录和控制。GitHub、JetBrains、Cisco 等已经在公开实现中采用了这种集成模式。</p>
 <h2 id="section-10">映射到课程框架</h2>
-<div class="feishu-table-wrap"><table><colgroup><col style="width: 33.333%"><col style="width: 33.333%"><col style="width: 33.333%"></colgroup><tbody><tr><th><p>子系统</p></th><th><p>Codex 的实现</p></th><th><p>评价</p></th></tr><tr><td><p>指令</p></td><td><p>AGENTS.md 目录页 + docs/ 拆分 + 执行不变量</p></td><td><p>教科书级，定义了"给地图不给说明书"</p></td></tr></tbody></table></div>
+<div class="feishu-table-wrap"><table><colgroup><col style="width: 33.333%"><col style="width: 33.333%"><col style="width: 33.333%"></colgroup><tbody><tr><th><p>子系统</p></th><th><p>Codex 的实现</p></th><th><p>评价</p></th></tr><tr><td><p>指令</p></td><td><p>AGENTS.md 目录页 + docs/ 拆分 + 执行不变量</p></td><td><p>教科书级，定义了"给地图不给说明书"</p></td></tr><tr><td>上下文</td><td>按需读取文档，压缩长会话，只传环境变化</td><td>压缩后检查任务约束和未完成事项是否还在</td></tr><tr><td>交互协议</td><td>App Server 通过事件通知宿主处理进度和审批请求</td><td>界面可以区分正在执行和等待确认</td></tr><tr><td>工具与边界</td><td>用 worktree 分开改动，沙箱限制可访问的资源</td><td>工作目录隔离和权限控制要分别检查</td></tr><tr><td>反馈</td><td>把验证命令写进仓库规范</td><td>换一个人检出同一提交，也能复跑并核对结果</td></tr></tbody></table></div>
 <p>Codex 和 Claude Code 的对比很有意思：Claude Code 是"加法"——把记忆、权限、子智能体全做进内核；Codex 是"减法"——内核尽量克制，把更多责任放在仓库约定和上下文工程上。开源之后，Codex 又往前走了一步：把"harness 该暴露什么"做成了一个有协议、有原语、有生命周期的可嵌入平台。这也是为什么社区常说"Codex 的 harness 哲学比它的代码更值钱"——而现在代码也开源了。</p>
 <h2 id="section-11">值得借鉴的设计</h2>
 <ol start="1"><li><strong>AGENTS.md 当目录页写</strong>：控制在 100 行左右，指向 docs/ 里的细节，可机械化检查。</li></ol>

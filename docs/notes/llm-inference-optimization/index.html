@@ -74,7 +74,7 @@
 <p>在企业智能客服中，如果用户与 Agent 进行多轮对话，模型需要持续理解此前的对话内容。KV Cache 可以复用当前请求中已经计算过的历史上下文，减少重复计算，提高连续对话时的生成效率。</p>
 <h3>2.Prefix Caching：前缀缓存</h3>
 <p><strong>核心目标：复用不同请求中相同前缀的计算结果。</strong></p>
-<p>本文暂未被其它文档引用</p>
+
 <p>Prefix Caching 与 KV Cache 都涉及 K、V 缓存，但两者解决的问题不同。</p>
 <p>KV Cache 主要解决单次请求内部历史 Token 的重复计算问题，而 Prefix Caching 主要解决多个请求之间公共前缀的重复计算问题。</p>
 <p>例如，企业智能客服系统中，每次请求都可能携带相同的系统提示词：</p>
@@ -103,7 +103,7 @@
 <ul><li>INT8：8 位整数</li></ul>
 <ul><li>INT4：4 位整数</li></ul>
 <p>假设一个模型拥有 70 亿个参数，仅考虑模型权重存储：</p>
-<figure class="feishu-visual-block"><span class="source-gap">表格预览缺失，待补充。</span></figure>
+<div class="feishu-table-wrap"><table><thead><tr><th>权重格式</th><th>每个参数</th><th>70 亿个参数（十进制）</th><th>折合 GiB</th></tr></thead><tbody><tr><td>FP32</td><td>4 字节</td><td>28 GB</td><td>约 26.08</td></tr><tr><td>FP16</td><td>2 字节</td><td>14 GB</td><td>约 13.04</td></tr><tr><td>INT8</td><td>1 字节</td><td>7 GB</td><td>约 6.52</td></tr><tr><td>INT4</td><td>两个参数占 1 字节</td><td>3.5 GB</td><td>约 3.26</td></tr></tbody></table></div><p>以 FP16 为例，70 亿乘以 2，得到 140 亿字节。换算成 GiB 要再除以 1024 的三次方。看显存时先把单位对齐。</p>
 <p>实际显存占用还需要考虑量化元数据、激活值、KV Cache 和推理框架开销。</p>
 <p><strong>基本执行流程：</strong></p>
 <ol start="1"><li>确定待量化的模型权重。</li></ol>

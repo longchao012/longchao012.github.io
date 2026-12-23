@@ -9,6 +9,7 @@ import re
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
 
+from note_supplements import supplement, package_demo
 from article_editorial import edit_article_text
 
 ROOT = Path(__file__).resolve().parent
@@ -311,6 +312,7 @@ def clean_export(article, slug):
     body = re.sub(r"<table>.*?</table>", table, body, flags=re.S)
     body = re.sub(r'(?<!<div class="feishu-table-wrap">)(<table>.*?</table>)',
                   r'<div class="feishu-table-wrap">\1</div>', body, flags=re.S)
+    body = supplement(slug, body)
     return "\n".join(line.rstrip() for line in body.strip().splitlines())
 
 
@@ -319,6 +321,7 @@ def main():
     source_root = ROOT.parent / "fde-source"
     ORIGINAL.mkdir(exist_ok=True)
     ASSETS.mkdir(parents=True, exist_ok=True)
+    package_demo()
     metadata = {}
     for name, entry in sources.items():
         source = source_root / name
