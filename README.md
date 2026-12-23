@@ -1,6 +1,6 @@
 # Longchao 的技术笔记
 
-企业 AI 落地、全栈工程与流程自动化的实战笔记。
+记录企业 AI、全栈开发与流程自动化项目中的设计取舍和交付经验。
 
 [访问 jczai.com](https://jczai.com/) · [浏览技术笔记](https://jczai.com/#notes) · [体验项目沟通模拟器](https://jczai.com/simulator/)
 
@@ -15,7 +15,7 @@
 - **业务调研与交付。** 从现场访谈、业务梳理，到需求文档、验收和跨部门沟通。[从需求调研开始](https://jczai.com/notes/discovery/)
 - **Agent 工程与系统架构。** 企业级 Agent 的控制面、沙箱和边界治理，以及 Claude Code、Codex、DeepSeek 的 Harness 设计拆解。[阅读 Agent 架构笔记](https://jczai.com/notes/agent-platform/)
 - **RAG 与知识库。** 从向量检索、架构选型，到评估、性能优化和生产上线。[阅读企业级 RAG 深度指南](https://jczai.com/notes/enterprise-rag-guide/)
-- **项目案例。** 企业 AI 数字员工、内部业务支持和售后工单工作台等案例，记录需求、设计、实现和验收中的关键取舍。[查看 Agent 交付实战](https://jczai.com/notes/enterprise-agent-build/)
+- **项目案例。** 企业 AI 数字员工、内部业务支持和售后工单工作台等案例，记录需求、设计、实现和验收中的关键取舍。[查看售后工单 Agent 交付复盘](https://jczai.com/notes/enterprise-agent-build/)
 
 如果想动手试试，[项目沟通模拟器](https://jczai.com/simulator/)可以用三轮对话练习澄清需求、明确指标和划定试点范围，完成后查看四维评分和逐轮复盘。
 

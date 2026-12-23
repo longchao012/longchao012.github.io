@@ -197,7 +197,7 @@ INT8|1 字节|7 GB|约 6.52
 INT4|两个参数占 1 字节|3.5 GB|约 3.26""") +
         '<p>以 FP16 为例，70 亿乘以 2，得到 140 亿字节。换算成 GiB 要再除以 1024 的三次方。看显存时先把单位对齐。</p>'],
     'vibe-coding-project': [
-        '<p><a href="/examples/tickets.html">打开工单演示</a> · <a href="/examples/tickets.zip">下载完整 Python 项目和独立 HTML</a></p><p>先试着提交一张“月报无法导出”的工单，再点开它，填入处理结果并标为已解决。网页版刷新就会重置。要检查数据有没有真正写进 SQLite，请运行下方的本地版本。</p>',
+        '<p><a href="/examples/tickets.html">在浏览器里试用工单流程</a> · <a href="/examples/tickets.zip">下载完整 Python 项目和独立 HTML</a></p><p>先试着提交一张“月报无法导出”的工单，再点开它，填入处理结果并标为已解决。网页版刷新就会重置。要检查数据有没有真正写进 SQLite，请运行下方的本地版本。</p>',
         table("""任务|输入和输出|怎么验收
 初始化|建立数据库和健康检查接口|连续启动两次，不清空已有工单
 建单|提交标题与描述，返回编号|空标题不能保存，带引号的描述能原样读出
@@ -209,6 +209,10 @@ INT4|两个参数占 1 字节|3.5 GB|约 3.26""") +
 
 
 def supplement(slug, body):
+    if slug == 'product-knowledge-navigation':
+        body = body.replace('AI 产品经理相关学习资料和项目文章', '产品方案、技术资料和项目记录')
+        # This category is part of a sample prompt, outside normal prose editing.
+        body = body.replace('6. FDE 项目实战', '6. FDE 项目交付')
     if slug in fills:
         holes = (r'<figure class="feishu-visual-block"><span class="source-gap">[^<]+</span></figure>'
                  r'|<p class="source-gap">[^<]+</p>')
@@ -244,7 +248,7 @@ def supplement(slug, body):
         body = body.replace(anchor, anchor + '<details><summary>展开完整的 static/index.html</summary>' +
                             code((APP/'static/index.html').read_text()) + '</details>')
         body = body.replace('fastapi\nuvicorn[standard]\npytest\nhttpx', escape((APP/'requirements.txt').read_text().strip()))
-        body = body.replace('创建 app.py：', '下面按前面的功能清单补写一份本地示例，使用 SQLite 3.35 及以上版本的 RETURNING 语法。创建 app.py：')
+        body = body.replace('创建 app.py：', '本地版本使用 SQLite 3.35 及以上版本的 RETURNING 语法。创建 app.py：')
     if slug in fills or slug in ('legacy-systems', 'codex-harness', 'rag-project-retrospective'):
         body = body.replace('<p>本文暂未被其它文档引用</p>', '')
     return finish_examples(slug, body)

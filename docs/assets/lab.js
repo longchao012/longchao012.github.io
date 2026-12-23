@@ -5,7 +5,7 @@
       title: "本月净销售额为什么下降？",
       description: "模拟一次只读分析。观察数据缺失时，Agent 如何改变报告的结论。",
       setting: "业务数据", options: ["数据齐全", "退货明细超时", "无订单读取权限"],
-      reading: ["enterprise-agent-build", "企业级 Agent 交付实战"],
+      reading: ["enterprise-agent-build", "售后工单 Agent 交付复盘"],
       steps(option) {
         const steps = [
           ["拆分任务", "比较本月与上月净销售额，核对订单、退款及业务范围。", "plan · 月度对比 / 异常归因 / 人工复核"],

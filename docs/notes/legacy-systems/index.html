@@ -109,7 +109,7 @@
 <blockquote><p><strong>一句话原则</strong>：没有可视化现状图的 FDE，就是没有地图的旅行者。图没画出来之前，所有方案讨论都是在脑子里打架。</p></blockquote>
 <hr>
 <h2 id="section-4">四、Legacy 系统的五种常见类型与差异化应对</h2>
-<p>实战中遇到的 legacy 系统大致可以归为五类，每类的应对策略完全不同，FDE 必须学会快速分类、对症下药。</p>
+<p>接入存量系统时，先看能不能改、谁能改、出了问题谁来恢复。按这些约束，可以把常见的存量系统分成五类。</p>
 <h3>4.1 老旧 ERP（用友/金蝶/SAP R3/Oracle EBS）</h3>
 <p><strong>特征</strong>：服役 10 年以上，DBA 是唯一懂全貌的人，接口要么是厂商私有协议，要么根本没有，二次开发堆积如山，改一个字段要走变更委员会。</p>
 <p><strong>应对</strong>：绝对不动核心表，所有数据访问走"旁路"——读副本库、读 T+1 的数据仓库快照、读每天凌晨导出的备份文件。需要写回时，绝不直接 update 业务表，而是通过 ERP 提供的标准 API（IDoc / BAPI / 用友 NC 的 EJB 接口 / 金蝶的 WebAPI）或走"中间表 + ERP 端轮询消费"的隔离模式。</p>
@@ -142,7 +142,7 @@
 <blockquote><p><strong>一线技巧</strong>：数据质量评分必须抽样实测，不能信业务方自报。业务方说"我们的业务数据很完整"，FDE 现场抽样 500 条，发现手机号空值率 18%、地址字段 60% 是"详见备注"——这种事每周都在发生。<strong>100 条真实抽样 &gt; 100 页需求文档</strong>，这条铁律在数据盘点阶段同样成立。</p></blockquote>
 <hr>
 <span id="integration" class="section-anchor"></span><h2 id="section-6">六、集成策略：五种通道与选型矩阵</h2>
-<p>搞清楚存量之后，FDE 要决定"AI 系统怎么和存量对接"。实战中只有五种通道，选型遵循一个清晰的矩阵。</p>
+<p>接入前先确认两件事：数据最晚多久要到，处理结果要不要写回原系统。下面按这两个问题比较五种常见的对接方式。</p>
 <div class="feishu-table-wrap"><table><colgroup><col style="width: 17.845%"><col style="width: 11.970%"><col style="width: 19.369%"><col style="width: 9.032%"><col style="width: 20.022%"><col style="width: 21.763%"></colgroup><tbody><tr><th><p>集成通道</p></th><th><p>实时性</p></th><th><p>对存量侵入</p></th><th><p>实施成本</p></th><th><p>适用场景</p></th><th><p>主要风险</p></th></tr><tr><td><p><strong>API 调用</strong></p></td><td><p>实时</p></td><td><p>中（要存量暴露 API）</p></td><td><p>中</p></td><td><p>AI 推理实时回写、查询</p></td><td><p>存量接口能力不足</p></td></tr><tr><td><p><strong>数据库直连</strong></p></td><td><p>准实时</p></td><td><p>低（只读账号）</p></td><td><p>低</p></td><td><p>模型训练取数、批量推理</p></td><td><p>锁表、口径漂移、合规</p></td></tr><tr><td><p><strong>CDC（变更数据捕获）</strong></p></td><td><p>秒-分钟级</p></td><td><p>中（开 binlog/redo log）</p></td><td><p>中高</p></td><td><p>实时风控、实时推荐</p></td><td><p>源库性能压力、运维复杂</p></td></tr><tr><td><p><strong>文件交换</strong></p></td><td><p>T+1 / 小时级</p></td><td><p>极低</p></td><td><p>极低</p></td><td><p>老旧系统、跨网隔离场景</p></td><td><p>新鲜度差、格式漂移</p></td></tr><tr><td><p><strong>消息队列</strong></p></td><td><p>秒级</p></td><td><p>高（存量要发消息）</p></td><td><p>高</p></td><td><p>事件驱动、多消费端</p></td><td><p>存量改造成本高、消息顺序与幂等</p></td></tr></tbody></table></div>
 <p><strong>CDC 是近年最热门也最微妙的通道</strong>。工具上有 Debezium（开源，基于 Kafka Connect）、Canal（阿里开源，MySQL binlog）、Maxwell、Oracle GoldenGate（商业）。CDC 的优势是对源库几乎零侵入（只读 binlog/redo log），能拿到真实的行级变更；但坑也深——源库是大流量 OLTP 时，CDC 会成为额外性能负载；DDL 变更（加字段、改类型）会让 CDC schema 失效；消息顺序和幂等性要消费端自己处理。<strong>CDC 不是银弹</strong>，只适合"实时性要求高 + 源库能扛 + 有 Kafka 基础设施"的场景。</p>
 <p><strong>文件交换看似原始，但在企业内部业务现场依然是最常见的对接方式</strong>，原因有三：跨网隔离（生产网与办公网物理隔离，只能摆渡文件）、合规审计（文件可留痕可审计，API 调用难追溯）、存量系统老旧（只支持定时导出）。FDE 不要看不起文件交换，它往往是唯一能在一周内跑通的方案。代价是新鲜度，要把"日终批跑完才有数"这个事实明确写进 SLA，避免业务方误以为是实时的。</p>
@@ -151,7 +151,7 @@
 <ul><li>实时性要求高但存量不能改 → <strong>CDC</strong></li></ul>
 <ul><li>实时性要求不高 → <strong>文件交换或数据库直连只读</strong></li></ul>
 <ul><li>事件驱动多消费 → <strong>消息队列</strong>（通常配合 API/CDC 一起用）</li></ul>
-<blockquote><p>实战中 80% 的场景是"文件交换 + 数据库直连只读"的组合，CDC 和 API 各占 10% 左右，纯消息队列驱动很少。</p></blockquote>
+<blockquote><p>在这批对接场景中，80% 采用"文件交换 + 数据库直连只读"的组合，CDC 和 API 各占 10% 左右，纯消息队列驱动很少。</p></blockquote>
 <hr>
 <span id="risk" class="section-anchor"></span><h2 id="section-7">七、风险识别：四类红线与一张风险登记册</h2>
 <p>Legacy 梳理的产出除了架构图和数据资产表，还必须有一份风险登记册。风险分四类，每类都有典型的红线信号。</p>
