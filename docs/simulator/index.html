@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fafbff">
+  <meta name="theme-color" content="#f8f7f2">
   <title>项目沟通模拟器 · Longchao 技术笔记</title>
   <meta name="description" content="在虚构项目中练习三轮业务沟通，并查看四维反馈和复盘。">
   <meta property="og:title" content="项目沟通模拟器 · Longchao 技术笔记">
@@ -13,42 +13,53 @@
   <meta property="og:image" content="https://jczai.com/assets/covers/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://jczai.com/simulator/">
-  <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=15">
-  <link rel="stylesheet" href="/assets/experience.css?v=2">
-  <script src="/assets/theme.js"></script>
-  <script defer src="/assets/reader.js"></script>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/site.css?v=16">
+  <link rel="stylesheet" href="/assets/journal.css?v=1"><link rel="stylesheet" href="/assets/tools-ui.css?v=1">
+  <script src="/assets/theme.js?v=2"></script>
+  <script defer src="/assets/reader.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
-    <nav aria-label="主导航">
-      <a class="nav-practice" href="/#practice">项目实践</a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><img width="35" height="35" alt="" src="/assets/mark.svg"><span>Longchao</span></a>
+    <nav aria-label="主导航" id="main-nav">
+      <a href="/#practice">项目实践</a>
       <a href="/#notes">技术笔记</a>
       <a href="/lab/">实验室</a>
-      <a href="/simulator/">沟通模拟器</a>
-      <a class="nav-trending" href="/trending/">涨星日报</a>
-      <a class="nav-about" href="/#about">关于</a>
-      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
-      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+      <a href="/simulator/" aria-current="page">沟通模拟器</a>
+      <a href="/trending/">涨星日报</a>
+      <a href="/#about">关于</a>
+      <a class="menu-source" href="https://github.com/longchao012/longchao012.github.io">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </nav>
+    <div class="header-tools">
+      <a class="search-link" href="/?search=#notes" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl K)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></a>
+      <label class="theme-control" title="配色模式"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></svg><select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+      <a href="https://github.com/longchao012/longchao012.github.io" class="source-link" aria-label="GitHub 仓库">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button id="menu-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="展开导航"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
   </div></header>
   <main id="main" class="shell sim-page">
-  <header class="sim-intro">
-    <h1>项目沟通模拟器</h1>
-    <p>用三轮对话，把业务方的想法问成可验收的需求。</p>
+  <header class="sim-intro tool-heading">
+    <div>
+      <span class="tool-label" lang="en">Project Dialogue</span>
+      <h1>项目沟通模拟器</h1>
+    </div>
+    <svg class="signal-study" data-plot="chat" viewBox="0 0 460 120" aria-hidden="true"></svg>
   </header>
-  <noscript><p>请启用 JavaScript 开始练习。</p></noscript>
+  <noscript><p>请启用 JavaScript 开始对话。</p></noscript>
   <div id="simulator" hidden>
     <div id="scenarios" class="sim-context">
-      <label for="scenario">练习场景<select id="scenario"></select></label>
+      <label for="scenario">业务场景<select id="scenario"></select></label>
       <div class="sim-brief"><span class="sim-area" id="area"></span><p id="brief"></p></div>
-      <button type="button" class="sim-reset" id="restart">重新开始</button>
+      <div class="sim-route">
+        <p>三轮对话后，查看需求清晰度和逐轮点评。</p>
+        <button type="button" class="sim-reset" id="restart"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 2v5h5M3 7a6.3 6.3 0 1 1 0 4"/></svg>重新开始</button>
+      </div>
     </div>
     <section class="sim-conversation" aria-labelledby="conversation-title">
       <header class="sim-chat-header">
-        <span class="chat-header-avatar" aria-hidden="true">业</span>
+        <svg class="chat-header-avatar" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M2 3h15v12H8l-4 3v-3H2z"/><path d="M17 8h5v11h-2v3l-5-3h-5v-4M6 8h7M6 11h4"/></svg>
         <div class="chat-heading">
           <h2 id="conversation-title">项目对话</h2>
           <p id="chat-participants"></p>
@@ -71,10 +82,11 @@
     <p class="sim-footnote" id="sim-privacy">场景根据常见业务问题模拟。进度保存在当前浏览器。</p>
   </div>
 </main>
+<script src="/assets/tools-art.js?v=1" defer></script>
 <script type="module" src="/assets/simulator.js?v=4"></script>
   <footer class="footer"><div class="shell footer-inner">
-    <a href="/" class="footer-brand">Longchao 技术笔记</a>
-    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+    <a href="/" class="footer-brand"><img src="/assets/mark.svg" width="22" height="22" alt=""> Longchao</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码 <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
   </div></footer>
   <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
 </body>

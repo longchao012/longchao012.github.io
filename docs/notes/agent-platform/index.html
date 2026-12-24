@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fafbff">
+  <meta name="theme-color" content="#f8f7f2">
   <title>手脑分离与边界治理：企业级 Agent 平台的总体架构设计 · Longchao 技术笔记</title>
   <meta name="description" content="从控制面与执行面拆分出发，梳理临时算力、凭据、长任务和团队工作区的设计取舍。">
   <meta property="og:title" content="手脑分离与边界治理：企业级 Agent 平台的总体架构设计 · Longchao 技术笔记">
@@ -13,39 +13,53 @@
   <meta property="og:image" content="https://jczai.com/assets/covers/agent-platform.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://jczai.com/notes/agent-platform/">
-  <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=15">
-  <link rel="stylesheet" href="/assets/experience.css?v=2">
-  <script src="/assets/theme.js"></script>
-  <script defer src="/assets/reader.js"></script>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/site.css?v=16">
+  <link rel="stylesheet" href="/assets/journal.css?v=1"><link rel="stylesheet" href="/assets/reading-ui.css?v=1">
+  <script src="/assets/theme.js?v=2"></script>
+  <script defer src="/assets/reader.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
-    <nav aria-label="主导航">
-      <a class="nav-practice" href="/#practice">项目实践</a>
-      <a href="/#notes">技术笔记</a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><img width="35" height="35" alt="" src="/assets/mark.svg"><span>Longchao</span></a>
+    <nav aria-label="主导航" id="main-nav">
+      <a href="/#practice">项目实践</a>
+      <a href="/#notes" aria-current="page">技术笔记</a>
       <a href="/lab/">实验室</a>
       <a href="/simulator/">沟通模拟器</a>
-      <a class="nav-trending" href="/trending/">涨星日报</a>
-      <a class="nav-about" href="/#about">关于</a>
-      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
-      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+      <a href="/trending/">涨星日报</a>
+      <a href="/#about">关于</a>
+      <a class="menu-source" href="https://github.com/longchao012/longchao012.github.io">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </nav>
+    <div class="header-tools">
+      <a class="search-link" href="/?search=#notes" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl K)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></a>
+      <label class="theme-control" title="配色模式"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></svg><select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+      <a href="https://github.com/longchao012/longchao012.github.io" class="source-link" aria-label="GitHub 仓库">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button id="menu-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="展开导航"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
   </div></header>
   <main id="main" class="shell note-page">
   <div id="reading-progress" aria-hidden="true"></div>
-  <a class="back-link" href="/#notes">返回技术笔记</a>
-  <button class="text-link" id="resume" hidden>继续上次阅读</button>
   <header class="note-header">
-    <span class="tag engineering">系统与架构</span>
-    <h1>手脑分离与边界治理：企业级 Agent 平台的总体架构设计</h1>
-    <p class="note-byline">Longchao</p>
+    <div class="note-heading">
+      <div class="note-trail">
+        <a class="back-link" href="/#notes"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg> 技术笔记</a>
+        <span aria-hidden="true">/</span><a href="/?topic=engineering#notes">系统与架构</a>
+      </div>
+      <h1>手脑分离与边界治理：<span class="note-detail">企业级 Agent 平台的总体架构设计</span></h1>
+      <p class="note-byline"><span>Longchao</span><span>约 12 分钟阅读</span>
+        <button class="text-link" id="resume" hidden>继续上次阅读 <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></button>
+      </p>
+    </div>
+    <svg class="note-plot" viewBox="0 0 300 190" aria-hidden="true" fill="none" stroke="currentColor"></svg>
   </header>
   <div class="reading-layout">
-    <aside class="toc"><nav aria-label="本页目录"><details open><summary>本页目录</summary><ul><li><a href="#section-1">单机终端与企业多租户环境的拓扑冲突</a></li><li><a href="#section-2">边界一：控制面与执行面解耦（Harness 与 Sandbox 生命周期）</a></li><li><a href="#section-3">边界二：凭据交付与出网安全（Secret Exclusion 与边缘代理）</a></li><li><a href="#section-4">边界三：状态机与长任务治理（Append-Only 与代际栅栏）</a></li><li><a href="#section-5">边界四：组织协同与资产沉淀（Workspace 的实体形态）</a></li><li><a href="#section-6">企业级 Agent 平台总体架构全景</a></li><li><a href="#section-7">落地实施的架构检查清单</a></li></ul></details></nav></aside>
-    <button id="toc-toggle" hidden>目录</button>
+    <aside class="toc" id="contents"><nav aria-label="本页目录"><details open>
+      <summary>本页目录<span class="read-percent" aria-hidden="true"></span></summary>
+      <ul><li><a href="#section-1">单机终端与企业多租户环境的拓扑冲突</a></li><li><a href="#section-2">边界一：控制面与执行面解耦（Harness 与 Sandbox 生命周期）</a></li><li><a href="#section-3">边界二：凭据交付与出网安全（Secret Exclusion 与边缘代理）</a></li><li><a href="#section-4">边界三：状态机与长任务治理（Append-Only 与代际栅栏）</a></li><li><a href="#section-5">边界四：组织协同与资产沉淀（Workspace 的实体形态）</a></li><li><a href="#section-6">企业级 Agent 平台总体架构全景</a></li><li><a href="#section-7">落地实施的架构检查清单</a></li></ul>
+    </details></nav></aside>
+    <button id="toc-toggle" aria-controls="contents" aria-expanded="false" hidden>目录</button>
     <article class="prose" aria-label="手脑分离与边界治理：企业级 Agent 平台的总体架构设计">
       <section class="case-overview"><h2>实践概览</h2><dl><dt>设计场景</dt><dd>多个团队共用 Agent 服务，长任务可能经历工作进程退出、重试和接管。</dd><dt>关键取舍</dt><dd>把调度和持久状态放在控制面，用短生命周期的沙箱运行工具，将凭据留在代理侧。</dd><dt>验证方法</dt><dd>中断一次执行，检查新实例能否恢复任务、旧实例能否继续写入，以及工作区是否保留。</dd></dl>
         <a class="text-link" href="/lab/#architecture">探索架构图 →</a></section><div class="original-content"><p>在本地终端环境中，开发者早已习惯使用各类命令行 Agent 进行自主编码与系统运维。模型推理循环与操作系统的 Shell、文件系统和环境变量运行在同一台宿主机上，通过本地进程树与内存字典直接驱动。这种“脑与手同机”的拓扑，在个人开发机上极其高效，因为单机操作系统天然屏蔽了网络故障域、进程隔离与多租户审计的复杂性。</p><p>当企业尝试把这一套机制推广给全员、部署在生产基础设施中时，本地环境的所有底层假设全部崩溃：多位员工同时触发耗时任务会导致机器资源争抢与相互干扰；执行非受控的 Shell 脚本随时可能破坏共享宿主机；将云凭据与内网数据库 Token 注入环境变量，使得模型或恶意 Prompt 能随时通过 curl 或 printenv 将密钥外发泄露；HTTP 网关在 60 秒到 120 秒处掐断长连接，使得跨网络的异步命令陷入悬挂；更关键的是，Agent 与个人账号深度绑定，员工离职后所有的上下文、记忆库与执行现场随之注销。</p><figure><a class="original-image" href="/assets/original/agent-platform-6e340b301670e21e.png" aria-label="查看原图：手脑分离与边界治理：企业级 Agent 平台的总体架构设计 · 配图"><img src="/assets/original/agent-platform-6e340b301670e21e.png" alt="手脑分离与边界治理：企业级 Agent 平台的总体架构设计 · 配图" width="1280" height="838" loading="lazy"></a></figure><p>企业级 Agent 平台既不能简单沿用单机 Agent 的进程模型，也不能退化为只能处理文本对话、没有真实执行环境的工作流编排画布（Workflow Canvas）。企业级 Agent 平台的核心是 <strong>“手脑分离”（Decoupled Brain and Hand）架构</strong>：由长期驻留的受控控制面（Harness）持有会话状态机与推理决策（“脑”），由弹性隔离的沙箱池（Sandbox）按需租借算力执行命令（“手”），并在二者之间建立清晰的系统边界。</p><span id="constraints" class="section-anchor"></span><h2 id="section-1">单机终端与企业多租户环境的拓扑冲突</h2><p>单节点 Agent 与分布式企业级 Agent 平台的根本区别，在于决策层与执行层是否跨越了安全信任域与网络故障域：</p><p>架构维度单机终端 Agent（如 Claude Code / CLI）企业级 Agent 平台（手脑分离解耦架构）<strong>物理拓扑</strong>脑与手同机，共享单台宿主机的 CPU、内存与文件系统脑在受控控制面（API / Worker），手在远程弹性沙箱池（Kubernetes / MicroVM）<strong>隔离与安全边界</strong>无硬隔离；依赖本地用户权限，命令可读写宿主机任意文件强隔离沙箱实例；具备独立 Linux Namespace、cgroups 与网络只读限制<strong>凭据交付机制</strong>真实 API Key 与密码作为明文环境变量直接注入 Shell 进程<strong>密钥排除（Secret Exclusion）</strong>：沙箱内仅见占位符，出网由边缘 Broker 代理动态置换<strong>连接与超时容忍</strong>本地 TTY / PTY 终端交互，无中间反向代理与连接中断限制Web 与 IM 接入，经受 60s~120s 网关读超时上限，强制长任务平滑切分<strong>状态持久化</strong>内存字典或本地 SQLite；进程退出即终止，无分布式容灾<strong>Append-Only 增量事件流</strong>；持久化数据库状态机，支持断点日志恢复与会话迁移<strong>所有权与协同实体</strong>个人私有账号绑定；生命周期随单一用户终止<strong>Workspace 团队资产</strong>；Persona、共享记忆、已核准工具与数据持久卷归组织所有</p><p>在企业场景中，直接把单机 Agent 打包成 Docker 镜像跑在后台，会立刻产生两个致命缺陷：一是每个会话独占一台容器会导致算力成本与冷启动排队不可承受；二是容器内若持有真实凭据，一旦沙箱被提权或遭到 Prompt 注入攻击，整个内网拓扑都将暴露在风险之中。</p><p>要建立生产级可用性，企业平台必须在整体架构中清晰划定四个核心系统边界。</p><span id="compute" class="section-anchor"></span><h2 id="section-2">边界一：控制面与执行面解耦（Harness 与 Sandbox 生命周期）</h2><p>在“手脑分离”架构下，系统的第一道核心边界是<strong>控制面（Control Plane）与执行面（Data Plane）的职责拆分</strong>：</p><p>- <strong>控制面（Harness）</strong>：长期驻留的高可用服务集群（API Gateway 与 Agent Worker）。它负责驱动原生异步线性循环（async while-loop），持有推理上下文、执行策略过滤、上下文压实（Compaction），并在人机回环（Human-in-the-Loop）时挂起等待。控制面节点受多层防火墙保护，绝对不执行不可信的任意用户代码或外部工具脚本。</p><p>- <strong>执行面（Sandbox）</strong>：按需分配的临时算力单元。执行面可以基于 Kubernetes Pod（如 CubeSandbox）或 MicroVM（如 Firecracker）。它通过统一的执行接口（Execution API）接收控制面派发的命令，运行构建、测试、网络探测或数据清洗脚本，捕获实时标准输出与退出码。</p><figure><a class="original-image" href="/assets/original/agent-platform-d7883ac9b604c831.png" aria-label="查看原图：图示：控制面与执行面解耦：算力临时租用与数据跨会话持久"><img src="/assets/original/agent-platform-d7883ac9b604c831.png" alt="图示：控制面与执行面解耦：算力临时租用与数据跨会话持久" width="1200" height="690" loading="lazy"></a></figure><p>与这一划分强相关的核心原则，是<strong>算力生命周期与数据生命周期的彻底解耦</strong>：</p><p>1. <strong>算力生命周期（临时与弹性）</strong>：沙箱容器不是常驻虚机。在一次多轮排障或任务完成后，若长时间没有新命令，沙箱实例可以被自动回收或休眠，释放底层 CPU 与内存资源。下次同一会话唤醒时，平台可以重新拉起一个同规格的全新容器。</p><p>2. <strong>数据生命周期（持久与共享）</strong>：开发者的工作现场（Git 仓库、已下载的依赖缓存、编译产物、生成的报表）不能保存在容器内部的可写镜像层。CubePlex 将持久化卷（PVC 或 Host Mount）挂载在 /workspace 路径下。当沙箱实例被销毁、重建或漂移到另一个物理节点时，挂载的持久卷自动重新附加，Agent 与团队成员在第二周打开工作区，所有的工作现场依然完好无损。</p><span id="credentials" class="section-anchor"></span><h2 id="section-3">边界二：凭据交付与出网安全（Secret Exclusion 与边缘代理）</h2><p>传统系统在向自动化脚本提供第三方凭据（如 GitHub Personal Access Token、AWS AccessKey、企业内网 API Token）时，最常见的做法是在容器启动时通过环境变量（env）下发明文密钥，并在后台系统的前端控制台对日志做掩码处理（Redaction）。</p><p><strong>日志脱敏（Redaction）只是一种视觉防线，无法构成安全边界</strong>。在沙箱内部，任何一段由 Agent 生成的 Python 脚本或 Bash 命令，都可以随时通过 os.environ 遍历获取所有明文 Token。</p><p>CubePlex 在企业架构中推行严格的<strong>密钥排除（Secret Exclusion）机制</strong>：</p><figure><a class="original-image" href="/assets/original/agent-platform-91b1c918b3a0ba75.png" aria-label="查看原图：图示：密钥排除机制：占位符注入与出网边缘代理"><img src="/assets/original/agent-platform-91b1c918b3a0ba75.png" alt="图示：密钥排除机制：占位符注入与出网边缘代理" width="1200" height="630" loading="lazy"></a></figure><p><strong>占位符注入（Opaque Placeholder）</strong>：控制面向沙箱下发环境变量时，不传递真实密钥，仅传递不透明的引用标识符（例如 CUBEPLEX_SECRET_REF_8f9a2）。沙箱内的任何进程即便打印 env，也只能拿到无意义的哈希占位符。</p><p>1. <strong>Egress 网络策略限制</strong>：沙箱实例配置严格的 Kubernetes NetworkPolicy 或底层 iptables 规则，默认禁止直连外网，只允许通过特定端口访问平台控制面的 <strong>Secret Broker</strong>（出网代理网关）。</p><p>2. <strong>边缘实时动态置换</strong>：当沙箱内的工具发起对外部服务的 HTTPS 请求时，流量流经 Secret Broker。Broker 根据占位符查阅受保护的密钥保险箱（Vault / KMS），同时校验目的域名（如 *.github.com）与请求路径白名单；在出网报文离开集群边界前，Broker 将占位符动态替换为真实凭据。</p><p>整个调用链路中，真实凭据从未踏入沙箱进程树半步。哪怕沙箱遭遇到最具侵略性的越权探测，攻击者也无法获得任何有效的生产系统凭据。</p><span id="tasks" class="section-anchor"></span><h2 id="section-4">边界三：状态机与长任务治理（Append-Only 与代际栅栏）</h2><p>在控制面持有会话状态机的设计中，许多开源框架（如 LangGraph 等图状态机框架）采用了全量快照（Full State Snapshot）机制：每经历一个图节点变更或工具响应，就将整个会话的全量状态（含上百条完整历史消息）做一次全量序列化并写入数据库。</p><p>当会话推进到 50 到 100 轮交互后，全量序列化快照的单步写库开销呈 <a href="https://x.com/search?q=%24O&amp;src=cashtag_click" rel="noopener noreferrer">$O</a> (N)$ 增长，累积带来 <a href="https://x.com/search?q=%24O&amp;src=cashtag_click" rel="noopener noreferrer"><strong>$O</strong></a><strong> (N^2)$ 的 I/O 放大与数据库膨胀</strong>。大型 JSONB 字段的频繁写入不仅拖垮数据库连接池，也使得网络故障时的并发恢复变得极易产生脏写冲突。</p><p>CubeLoop 在底层采用了原生 async while-loop 与 <strong>Append-Only（仅增追加）持久化架构</strong>：</p><p>- <strong>单步写库 </strong></p><p>- <a href="https://x.com/search?q=%24O&amp;src=cashtag_click" rel="noopener noreferrer"><strong>$O</strong></a></p><p>- <strong>(1)$</strong>：控制面在每个循环回合（Turn）边界，仅持久化本轮新增的消息、工具调用与事件增量（Delta Events），不反复覆写历史。这不仅保证了极高的写入吞吐，也天然构成了不可篡改的执行审计日志。</p><p>- <strong>会话确定性恢复</strong>：当 Worker 节点因宿主机故障重启时，控制面只需按序列拉取增量事件流并在内存中快速重放，即可无损恢复会话上下文与执行状态。</p><p>在长时间命令执行时，控制面进一步与沙箱建立了三道治理契约：</p><pre><code>命令执行时间
@@ -62,8 +76,8 @@
   </div>
 </main>
   <footer class="footer"><div class="shell footer-inner">
-    <a href="/" class="footer-brand">Longchao 技术笔记</a>
-    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+    <a href="/" class="footer-brand"><img src="/assets/mark.svg" width="22" height="22" alt=""> Longchao</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码 <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
   </div></footer>
   <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
 </body>

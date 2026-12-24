@@ -1,6 +1,6 @@
 (() => {
   const controls = document.querySelector(".notes-controls");
-  const search = controls.querySelector("input");
+  const search = document.querySelector(".search input");
   const filters = [...controls.querySelectorAll("[data-filter]")];
   const cards = [...document.querySelectorAll(".note-card")].map(card => {
     const title = card.querySelector("h3");
@@ -12,6 +12,15 @@
   const status = document.querySelector("#result-count");
   const params = new URLSearchParams(location.search);
   let active = filters.find(button => button.dataset.filter === params.get("topic"))?.dataset.filter || "all";
+  const showAll = document.querySelector("#all-notes");
+  const limit = 8;
+  let expanded = history.state?.expanded || false;
+  showAll.onclick = () => {
+    expanded = true;
+    history.replaceState({ expanded }, "");
+    render();
+    cards[limit].card.querySelector("a").focus({preventScroll:true});
+  };
   let index;
   let loading = false;
   let failed = false;
@@ -54,6 +63,8 @@
 
   function render() {
     const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const preview = !expanded && !terms.length && active === "all" && cards.length > limit;
+    showAll.hidden = !preview;
     let count = 0;
     for (const { card, title, summary, name, intro, topic } of cards) {
       const body = index?.[card.dataset.slug] || "";
@@ -62,6 +73,7 @@
       card.hidden = (active !== "all" && active !== card.dataset.topic) || !terms.every(t => full.includes(t));
       if (card.hidden) continue;
       count++;
+      if (preview && count > limit) { card.hidden = true; continue; }
       const missing = terms.find(term => !head.includes(term));
       let excerpt = intro;
       if (missing) {
@@ -87,7 +99,7 @@
     if (active !== "all") params.set("topic", active);
     else params.delete("topic");
     const query = params.toString();
-    history.replaceState(null, "", "/" + (query ? "?" + query : "") + "#notes");
+    history.replaceState({ expanded }, "", "/" + (query ? "?" + query : "") + "#notes");
     render();
   }
   function focusSearch() {
@@ -113,6 +125,12 @@
       focusSearch();
     }
   });
+  document.querySelector(".search-link").addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    focusSearch();
+  });
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector(".search kbd").textContent = "Ctrl K";
   controls.hidden = false;
   search.value = params.get("search") || "";
   if (params.has("search")) {

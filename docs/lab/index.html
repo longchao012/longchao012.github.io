@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fafbff">
+  <meta name="theme-color" content="#f8f7f2">
   <title>交互实验室 · Longchao</title>
   <meta name="description" content="交互探索 Agent、RAG 和流程自动化。">
   <meta property="og:title" content="交互实验室 · Longchao">
@@ -13,49 +13,59 @@
   <meta property="og:image" content="https://jczai.com/assets/covers/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://jczai.com/lab/">
-  <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=15">
-  <link rel="stylesheet" href="/assets/experience.css?v=2">
-  <script src="/assets/theme.js"></script>
-  <script defer src="/assets/reader.js"></script>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/site.css?v=16">
+  <link rel="stylesheet" href="/assets/journal.css?v=1"><link rel="stylesheet" href="/assets/tools-ui.css?v=1">
+  <script src="/assets/theme.js?v=2"></script>
+  <script defer src="/assets/reader.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
-    <nav aria-label="主导航">
-      <a class="nav-practice" href="/#practice">项目实践</a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><img width="35" height="35" alt="" src="/assets/mark.svg"><span>Longchao</span></a>
+    <nav aria-label="主导航" id="main-nav">
+      <a href="/#practice">项目实践</a>
       <a href="/#notes">技术笔记</a>
-      <a href="/lab/">实验室</a>
+      <a href="/lab/" aria-current="page">实验室</a>
       <a href="/simulator/">沟通模拟器</a>
-      <a class="nav-trending" href="/trending/">涨星日报</a>
-      <a class="nav-about" href="/#about">关于</a>
-      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
-      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+      <a href="/trending/">涨星日报</a>
+      <a href="/#about">关于</a>
+      <a class="menu-source" href="https://github.com/longchao012/longchao012.github.io">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </nav>
+    <div class="header-tools">
+      <a class="search-link" href="/?search=#notes" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl K)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></a>
+      <label class="theme-control" title="配色模式"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></svg><select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+      <a href="https://github.com/longchao012/longchao012.github.io" class="source-link" aria-label="GitHub 仓库">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button id="menu-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="展开导航"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
   </div></header>
   <main class="shell lab" id="main">
-  <h1>交互实验室</h1>
+  <header class="tool-heading">
+    <div><span class="tool-label" lang="en">Interactive Lab</span><h1>交互实验室</h1></div>
+    <svg class="signal-study" data-plot="lab" viewBox="0 0 460 120" aria-hidden="true"></svg>
+  </header>
   <nav class="lab-tabs" aria-label="选择实验">
     <a href="#agent">Agent 执行</a><a href="#rag">RAG 检索</a><a href="#rpa">RPA 对账</a>
     <a href="#architecture">架构图</a><a href="#choice">方案选型</a><a href="#cost">成本估算</a>
-    <a href="/simulator/">项目沟通模拟器 ↗</a>
+    <a class="lab-sim" href="/simulator/">项目沟通模拟器 ↗</a>
   </nav>
   <noscript>请开启 JavaScript 运行交互实验。</noscript>
   <section class="lab-panel" id="trace" hidden>
-    <h2 id="trace-title"></h2>
-    <p id="trace-desc"></p>
-    <div class="lab-form">
-      <label><span id="setting-label"></span><select id="setting"></select></label>
-      <button class="button primary" id="run">开始演示</button>
-      <button class="button secondary" id="step">下一步</button>
-      <button class="text-link" id="reset">重置</button>
+    <div class="trace-controls">
+      <h2 id="trace-title"></h2>
+      <p id="trace-desc"></p>
+      <div class="lab-form">
+        <label><span id="setting-label"></span><select id="setting"></select></label>
+        <button class="button primary" id="run">运行</button>
+        <button class="button secondary" id="step">下一步</button>
+        <button class="text-link" id="reset">重置</button>
+      </div>
+      <ol id="timeline" aria-label="执行步骤"></ol>
     </div>
     <div class="trace-grid">
-      <ol id="timeline"></ol>
       <div class="console" aria-live="polite">
-        <div class="console-head">执行记录 <span id="counter"></span></div>
-        <div id="events"></div>
+        <div class="console-head"><span>执行记录</span> <span id="counter"></span></div>
+        <div id="events" tabindex="0" role="region" aria-label="执行详情"></div>
       </div>
     </div>
     <a class="text-link further" id="further"></a>
@@ -77,7 +87,7 @@
   </section>
   <section class="lab-panel" id="choice-panel" hidden>
     <h2>这段流程适合怎样做自动化？</h2>
-    <p>选一段具体流程来判断。建议依据规则稳定性、接口条件和操作风险生成。</p>
+    <p>按流程的判断方式、接口条件和操作风险，比较不同实现方案。</p>
     <form class="lab-form" id="choice-form">
       <label>判断方式<select name="logic"><option value="rules">规则确定</option><option value="text">理解文本或图片</option><option value="plan">需动态选择工具和步骤</option></select></label>
       <label>系统接口<select name="api"><option value="yes">有可用接口</option><option value="no">只能操作界面</option></select></label>
@@ -88,7 +98,7 @@
   </section>
   <section class="lab-panel" id="cost-panel" hidden>
     <h2>模型调用成本估算</h2>
-    <p>按人民币每百万 Token 的单价计费。初始数值仅作演示，可填入自己的账单价格。</p>
+    <p>按人民币每百万 Token 的单价计费。可按账单替换预设用量和价格。</p>
     <form class="lab-form" id="cost-form">
       <label>日请求量<input name="requests" type="number" min="0" step="1" value="1000" required></label>
       <label>单次输入 Token<input name="input" type="number" min="0" step="1" value="2400" required></label>
@@ -101,10 +111,11 @@
     <a class="text-link further" href="/notes/llm-inference-optimization/">阅读大模型推理优化笔记 →</a>
   </section>
 </main>
-<script src="/assets/lab.js" defer></script>
+<script src="/assets/tools-art.js?v=1" defer></script>
+<script src="/assets/lab.js?v=4" defer></script>
   <footer class="footer"><div class="shell footer-inner">
-    <a href="/" class="footer-brand">Longchao 技术笔记</a>
-    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+    <a href="/" class="footer-brand"><img src="/assets/mark.svg" width="22" height="22" alt=""> Longchao</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码 <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
   </div></footer>
   <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
 </body>

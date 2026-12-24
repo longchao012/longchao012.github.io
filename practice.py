@@ -1,5 +1,6 @@
 """Entry points for case studies and related reading."""
 from html import escape
+from engravings import plate
 
 PRACTICE = {
     "rag-project-retrospective": (
@@ -57,14 +58,15 @@ TOOLS = {
 }
 
 
-def practice_cards():
+def practice_cards(arrow):
     cards = []
-    for slug, (label, title, description, tone, first, second, third, *_) in PRACTICE.items():
+    for index, (slug, (label, title, description, *_)) in enumerate(PRACTICE.items(), 1):
         cards.append(f"""
-        <a class="case-link" href="/notes/{slug}/" data-tone="{tone}">
-          <span class="case-kind">{label}</span>
+        <a class="case-link" href="/notes/{slug}/">
+          <div class="case-plate">
+            <span class="case-kind"><b>{index:02}</b> {label}</span>{arrow}{plate(slug)}
+          </div>
           <h3>{title}</h3><p>{description}</p>
-          <span class="case-path">{first}<i>→</i>{second}<i>→</i>{third}</span>
         </a>""")
     return "".join(cards)
 

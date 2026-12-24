@@ -3,7 +3,7 @@
   const demos = {
     agent: {
       title: "本月净销售额为什么下降？",
-      description: "模拟一次只读分析。观察数据缺失时，Agent 如何改变报告的结论。",
+      description: "切换订单权限或退货明细的可用性，观察 Agent 如何调整结论。",
       setting: "业务数据", options: ["数据齐全", "退货明细超时", "无订单读取权限"],
       reading: ["enterprise-agent-build", "售后工单 Agent 交付复盘"],
       steps(option) {
@@ -26,7 +26,7 @@
     },
     rag: {
       title: "同一个问题，为什么找到了旧规定？",
-      description: "问题为“出差打车费报销需要什么材料？” 用预设片段和示例相似度，比较版本过滤与重排前后的引用。",
+      description: "用同一组报销制度片段，比较版本过滤与重排前后的引用。",
       setting: "检索策略", options: ["仅按相似度", "版本过滤 + 重排"],
       reading: ["rag-project-retrospective", "企业知识库项目复盘"],
       steps(option) {
@@ -76,7 +76,7 @@
   function pause() {
     clearTimeout(timer);
     timer = null;
-    run.textContent = position === steps.length ? "重新演示" : position ? "继续演示" : "开始演示";
+    run.textContent = position === steps.length ? "重新运行" : position ? "继续运行" : "开始运行";
   }
   function reset() {
     position = 0;

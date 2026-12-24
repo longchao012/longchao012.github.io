@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fafbff">
+  <meta name="theme-color" content="#f8f7f2">
   <title>用个人写作样本微调 Qwen：数据准备、LoRA 训练与盲测 · Longchao 技术笔记</title>
   <meta name="description" content="用自己的数据做一次 LoRA 微调，比较基线、训练结果和盲测表现。">
   <meta property="og:title" content="用个人写作样本微调 Qwen：数据准备、LoRA 训练与盲测 · Longchao 技术笔记">
@@ -13,39 +13,53 @@
   <meta property="og:image" content="https://jczai.com/assets/covers/qwen-writing.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://jczai.com/notes/qwen-writing/">
-  <link rel="icon" href="/assets/icon.png">
-  <link rel="stylesheet" href="/assets/site.css?v=15">
-  <link rel="stylesheet" href="/assets/experience.css?v=2">
-  <script src="/assets/theme.js"></script>
-  <script defer src="/assets/reader.js"></script>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/site.css?v=16">
+  <link rel="stylesheet" href="/assets/journal.css?v=1"><link rel="stylesheet" href="/assets/reading-ui.css?v=1">
+  <script src="/assets/theme.js?v=2"></script>
+  <script defer src="/assets/reader.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="header"><div class="shell header-inner">
-    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><span class="monogram" aria-hidden="true">L<span>.</span></span><span class="brand-name">Longchao</span><span class="brand-note">技术笔记</span></a>
-    <nav aria-label="主导航">
-      <a class="nav-practice" href="/#practice">项目实践</a>
-      <a href="/#notes">技术笔记</a>
+    <a class="brand" href="/" aria-label="Longchao 技术笔记首页"><img width="35" height="35" alt="" src="/assets/mark.svg"><span>Longchao</span></a>
+    <nav aria-label="主导航" id="main-nav">
+      <a href="/#practice">项目实践</a>
+      <a href="/#notes" aria-current="page">技术笔记</a>
       <a href="/lab/">实验室</a>
       <a href="/simulator/">沟通模拟器</a>
-      <a class="nav-trending" href="/trending/">涨星日报</a>
-      <a class="nav-about" href="/#about">关于</a>
-      <a class="nav-repo" href="https://github.com/longchao012/longchao012.github.io">GitHub</a>
-      <select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+      <a href="/trending/">涨星日报</a>
+      <a href="/#about">关于</a>
+      <a class="menu-source" href="https://github.com/longchao012/longchao012.github.io">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </nav>
+    <div class="header-tools">
+      <a class="search-link" href="/?search=#notes" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl K)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></a>
+      <label class="theme-control" title="配色模式"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></svg><select id="theme" aria-label="配色模式"><option value="auto">随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+      <a href="https://github.com/longchao012/longchao012.github.io" class="source-link" aria-label="GitHub 仓库">GitHub <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button id="menu-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="展开导航"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
   </div></header>
   <main id="main" class="shell note-page">
   <div id="reading-progress" aria-hidden="true"></div>
-  <a class="back-link" href="/#notes">返回技术笔记</a>
-  <button class="text-link" id="resume" hidden>继续上次阅读</button>
   <header class="note-header">
-    <span class="tag engineering">系统与架构</span>
-    <h1>用个人写作样本微调 Qwen：数据准备、LoRA 训练与盲测</h1>
-    <p class="note-byline">Longchao</p>
+    <div class="note-heading">
+      <div class="note-trail">
+        <a class="back-link" href="/#notes"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg> 技术笔记</a>
+        <span aria-hidden="true">/</span><a href="/?topic=engineering#notes">系统与架构</a>
+      </div>
+      <h1>用个人写作样本微调 Qwen：<span class="note-detail">数据准备、LoRA 训练与盲测</span></h1>
+      <p class="note-byline"><span>Longchao</span><span>约 25 分钟阅读</span>
+        <button class="text-link" id="resume" hidden>继续上次阅读 <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></button>
+      </p>
+    </div>
+    <svg class="note-plot" viewBox="0 0 300 190" aria-hidden="true" fill="none" stroke="currentColor"></svg>
   </header>
   <div class="reading-layout">
-    <aside class="toc"><nav aria-label="本页目录"><details open><summary>本页目录</summary><ul><li><a href="#section-1">00｜先搞清楚：为什么需要训练自己的模型？</a></li><li><a href="#section-2">01｜环境准备：先让模型在本地跑起来</a></li><li><a href="#section-3">02｜下载基础模型：先建立可比较的基线</a></li><li><a href="#section-4">03｜数据工程：真正决定微调上限的环节</a></li><li><a href="#section-5">04｜LoRA 配置：哪些参数真正值得关注？</a></li><li><a href="#section-6">05｜正式训练之前，先做一次小规模实验</a></li><li><a href="#section-7">06｜如何判断微调有没有效果？</a></li><li><a href="#section-8">07｜融合模型：让 Adapter 变成独立可加载的权重</a></li><li><a href="#section-9">08｜上传 Hugging Face：把自己的模型整理成可复现的项目</a></li><li><a href="#section-10">09｜把整个项目串起来：一次微调实验真正需要什么？</a></li></ul></details></nav></aside>
-    <button id="toc-toggle" hidden>目录</button>
+    <aside class="toc" id="contents"><nav aria-label="本页目录"><details open>
+      <summary>本页目录<span class="read-percent" aria-hidden="true"></span></summary>
+      <ul><li><a href="#section-1">00｜先搞清楚：为什么需要训练自己的模型？</a></li><li><a href="#section-2">01｜环境准备：先让模型在本地跑起来</a></li><li><a href="#section-3">02｜下载基础模型：先建立可比较的基线</a></li><li><a href="#section-4">03｜数据工程：真正决定微调上限的环节</a></li><li><a href="#section-5">04｜LoRA 配置：哪些参数真正值得关注？</a></li><li><a href="#section-6">05｜正式训练之前，先做一次小规模实验</a></li><li><a href="#section-7">06｜如何判断微调有没有效果？</a></li><li><a href="#section-8">07｜融合模型：让 Adapter 变成独立可加载的权重</a></li><li><a href="#section-9">08｜上传 Hugging Face：把自己的模型整理成可复现的项目</a></li><li><a href="#section-10">09｜把整个项目串起来：一次微调实验真正需要什么？</a></li></ul>
+    </details></nav></aside>
+    <button id="toc-toggle" aria-controls="contents" aria-expanded="false" hidden>目录</button>
     <article class="prose" aria-label="用个人写作样本微调 Qwen：数据准备、LoRA 训练与盲测">
       <div class="original-content"><p>这篇文章会以 Qwen2.5-1.5B-Instruct 为基础模型，以个人小红书历史内容作为训练数据，使用 MLX-LM 和 LoRA 完成一次小规模微调实验。</p><p>如果你希望理解大模型后训练的基本流程，或者想把自己的写作经验沉淀成一个可以持续迭代的模型，这会是一个很适合入门的项目。</p><h2 id="section-1">00｜先搞清楚：为什么需要训练自己的模型？</h2><h3>通用大模型已经很强，为什么还要微调？</h3><p>以常见的通用大模型为例，它们通常能够完成写作、总结、翻译、代码生成和信息提取等任务。但是，当我们希望模型稳定地执行某种特定任务时，仍然会遇到一些问题。</p><p>比如，我希望模型写一条技术类社交媒体内容，既要讲清楚一个技术概念，又要有真实的使用场景，表达自然，不能像产品说明书，还要避免编造实验数据。</p><p>这些要求并不一定超出模型的能力，但模型不一定每次都能按照同一套标准输出。</p><p>这里需要区分三个概念：</p><p>- <strong>知识不足</strong>：模型缺少某个领域的具体资料，需要补充信息。</p><p>- <strong>指令遵循不足</strong>：模型知道应该怎么做，但无法稳定地执行要求。</p><p>- <strong>风格与行为不匹配</strong>：模型能够完成任务，却没有形成我们期望的表达习惯或输出模式。</p><p>这三种问题并不完全相同，因此解决方式也不一样。</p><p>如果模型不知道某个产品的最新功能，可以使用 RAG、知识库或工具检索，让它在回答时读取最新资料；如果模型经常无法按照固定格式输出，可以先改进 Prompt、增加示例或使用工作流约束；如果希望它在大量相似任务中形成更稳定的特定行为，就可以进一步评估是否需要微调。</p><h3>Skill、RAG 和 LoRA 分别解决什么问题？</h3><div class="feishu-table-wrap"><table><tr><th>方案</th><th>核心作用</th><th>适合的场景</th></tr><tr><td>Prompt</td><td>明确当前任务的目标和要求</td><td>临时指令、输出格式控制</td></tr><tr><td>Skill</td><td>封装可复用的操作流程、规则和示例</td><td>固定工作流程、专业任务执行</td></tr><tr><td>RAG</td><td>在生成时检索外部知识</td><td>知识更新、事实查询、长文档参考</td></tr><tr><td>LoRA 微调</td><td>调整部分模型参数，改变特定任务上的行为倾向</td><td>写作风格、任务模式、特定领域行为适配</td></tr></table></div><p>这里有一个容易产生误解的地方：Skill 并不是把专业知识直接训练进模型参数。它通常是在执行任务时向模型提供指令、参考资料或工具调用方法；RAG 则是在生成过程中检索相关信息。LoRA 才是通过训练更新一组额外的可学习参数，让模型逐渐适应训练样本中的规律。它们不是互相替代的关系，也可以组合使用。</p><p>例如，企业客服 Agent 可以通过 RAG 查询最新产品政策，通过 Skill 执行标准化的退款流程，再通过微调提高特定场景下的回复一致性。</p><h3>为什么选择 Qwen2.5-1.5B-Instruct？</h3><p>本次实验使用 Qwen2.5-1.5B-Instruct，主要考虑三个因素。</p><p>第一，它属于已经进行过指令微调的模型，具备基本的指令理解和文本生成能力。我们不需要从头教它中文表达、问答和基本的任务执行。</p><p>第二，1.5B 级别的模型相对轻量，更适合用来理解微调流程。对于入门实验而言，我们关注的是如何完成一次完整的训练与评估，而不是追求模型规模。</p><p>第三，选择开源权重能够让我们在本地运行模型、管理训练数据、保存 Adapter，并尝试融合和发布模型。具体使用前，仍然需要核对所选模型版本的许可证和适用条款。</p><p>需要注意，1.5B 参数并不意味着模型一定只占用 1.5GB 内存。实际占用还与权重精度、运行时、上下文长度、KV Cache、训练梯度和优化器状态等因素有关。</p><h3>为什么使用 LoRA，而不是全量微调？</h3><p>全量微调需要更新模型的大量甚至全部参数，计算和显存开销通常更高。LoRA 则在选定的网络模块中引入低秩可训练矩阵，冻结原模型的大部分参数，只训练新增的参数。</p><p>可以把它理解为：</p><p>- 基础模型：已经具备通用能力的底座。</p><p>- LoRA Adapter：针对特定任务学习到的一组增量参数。</p><p>- 融合模型：将 Adapter 的权重增量合并到基础模型中，得到可以独立加载的模型权重。</p><p>LoRA 的优势在于训练成本较低、Adapter 体积小、便于保存多个实验版本，也方便回滚和对比。但它并不意味着训练完全不需要内存，训练时仍然需要为中间激活、梯度和优化器状态等分配资源。</p><p>本次实验的目标也很明确：<strong>不是让模型变得无所不知，而是尝试让一个已有语言能力的模型，更稳定地完成个人风格写作任务。</strong></p><hr><h2 id="section-2">01｜环境准备：先让模型在本地跑起来</h2><p>本次方案以 Apple Silicon Mac 为目标环境，使用 MLX 及其语言模型工具 MLX-LM。</p><p>MLX 是面向 Apple 芯片设计的机器学习框架，可以利用统一内存架构执行模型推理与训练。MLX-LM 则在此基础上提供了语言模型加载、生成、LoRA 微调和模型融合等功能。</p><p>如果使用的是 Windows、Linux 或 NVIDIA GPU 设备，不要直接照搬后面的 MLX 命令，应改用适配对应硬件的训练方案。</p><h3>安装基础工具</h3><p>首先安装 uv。它可以帮助我们管理 Python 版本、项目依赖和虚拟环境。</p><p>如果使用 Homebrew，可以执行：</p><pre><code>brew install uv</code></pre><p>然后创建项目目录：</p><pre><code>mkdir -p ~/Develop/AI/Qwen2.5-1.5B-X
 cd ~/Develop/AI/Qwen2.5-1.5B-X
@@ -135,8 +149,8 @@ lora_parameters:
   </div>
 </main>
   <footer class="footer"><div class="shell footer-inner">
-    <a href="/" class="footer-brand">Longchao 技术笔记</a>
-    <a href="https://github.com/longchao012/longchao012.github.io">站点源码</a>
+    <a href="/" class="footer-brand"><img src="/assets/mark.svg" width="22" height="22" alt=""> Longchao</a>
+    <a href="https://github.com/longchao012/longchao012.github.io">站点源码 <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
   </div></footer>
   <button id="back-top" aria-label="回到顶部" title="回到顶部" hidden>↑</button>
 </body>

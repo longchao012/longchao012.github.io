@@ -9,6 +9,31 @@ import sys
 SNAPSHOT = Path(__file__).parent / "content/trending.json"
 
 
+def orbital_plate():
+    """Draw the masthead in the same coordinate space at every screen size."""
+    meridians = "".join(f'<ellipse rx="{r}" ry="76"/>' for r in range(4, 75, 5))
+    return f"""<svg class="orbital-plate" viewBox="0 0 474 224" aria-hidden="true" fill="none">
+      <g transform="translate(246 112)">
+        <g stroke="currentColor" stroke-width=".8" transform="rotate(-18)">
+          <ellipse rx="189" ry="54"/>
+          <ellipse rx="229" ry="33" stroke-dasharray="1 3"/>
+          <path d="M-248 0H227" stroke-opacity=".35"/>
+          <circle cx="189" r="4" fill="currentColor"/>
+          <circle cx="-225" cy="6" r="15" stroke="none" fill="var(--accent)"/>
+        </g>
+        <circle r="76" fill="white" stroke="currentColor"/>
+        <g stroke="currentColor" stroke-width="1.35" transform="rotate(31)">{meridians}</g>
+        <g transform="rotate(-18)">
+          <path d="M-189 0a189 54 0 0 0 378 0" stroke="white" stroke-width="5"/>
+          <path d="M-189 0a189 54 0 0 0 378 0" stroke="currentColor" stroke-width=".95"/>
+          <path d="M-220 0a220 39 0 0 0 440 0" stroke="var(--accent)" stroke-width="1.7"/>
+          <circle cx="132" cy="31" r="5" fill="var(--accent)"/>
+        </g>
+        <path d="M-160 -54v12m-6 -6h12M175 33v12m-6 -6h12" stroke="currentColor"/>
+      </g>
+    </svg>"""
+
+
 def import_issue(folder):
     metrics = json.loads((folder / "metrics.json").read_text())
     projects = json.loads((folder / "content.json").read_text())["projects"]
@@ -47,13 +72,14 @@ def import_issue(folder):
     links = "".join(f'<a href="#{key}">{label}</a>' for key, label in tabs.items())
     parts = [f"""<header class="rain-banner">
       <canvas aria-hidden="true"></canvas>
-      <div class="trend-width">
-        <time datetime="{metrics['date']}">{metrics['date']}</time>
-        <h1>GitHub <span>涨星日报</span></h1>
+      <div class="trend-width shell">
+        <div class="digest-title"><time datetime="{metrics['date']}">{metrics['date']}</time>
+        <h1>GitHub <span>涨星日报</span></h1></div>
+        {orbital_plate()}
       </div>
     </header>
-    <nav class="trend-nav" aria-label="日报章节"><div class="trend-width">{links}</div></nav>
-    <div class="trend-width">
+    <nav class="trend-nav" aria-label="日报章节"><div class="trend-width shell">{links}</div></nav>
+    <div class="trend-width shell">
     <section id="today"><h2>{escape(brief["headline"])}</h2>
       <p>{escape(brief["lede"])}</p><div class="picks">"""]
     for period, repo, title, description in picks:
@@ -61,11 +87,10 @@ def import_issue(folder):
             raise ValueError("Sensitive project in highlights")
         row = next(row for row in current[period] if row["repo"] == repo)
         parts.append(f"""<article>
-          <div class="pixel" aria-hidden="true"></div>
+          <div class="pick-gain"><span>{periods[period]} +{row["gain"]:,} ★</span></div>
           <h3>{escape(title)}</h3>
           <p>{escape(description)}</p>
-          <div class="signature">{repo_link(repo, projects[repo])}
-          <span>{periods[period]} +{row["gain"]:,} ★</span></div>
+          <div class="signature">{repo_link(repo, projects[repo])}</div>
         </article>""")
     parts.append('</div></section>')
     for period, label in periods.items():

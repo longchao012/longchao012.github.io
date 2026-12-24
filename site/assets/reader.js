@@ -3,7 +3,13 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const behavior = () => reduced.matches ? "instant" : "smooth";
   topButton.onclick = () => scrollTo({ top: 0, behavior: behavior() });
-  function updateTop() { topButton.hidden = scrollY < 520; }
+  let previousY = scrollY;
+  function updateTop() {
+    const atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+    const readingDown = innerWidth <= 860 && scrollY > previousY && !atBottom;
+    topButton.hidden = scrollY < 520 || readingDown;
+    previousY = scrollY;
+  }
   addEventListener("scroll", updateTop, { passive: true });
   updateTop();
   if (!document.querySelector(".home-page")) {
@@ -17,6 +23,26 @@
 
   const content = document.querySelector(".original-content");
   if (!content) return;
+
+  // The same article always gets the same drawing. A rotating cross-section
+  // travels along a sinusoid, like a pen plotter tracing the surface of a coil.
+  const plot = document.querySelector(".note-plot");
+  if (plot) {
+    const seed = [...location.pathname].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 0);
+    const phase = (seed % 360) * Math.PI / 180;
+    const turns = .68 + (seed % 49) / 100;
+    const accent = 17 + seed % 30;
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64;
+      const a = phase + turns * t * 2 * Math.PI;
+      const ring = document.createElementNS(plot.namespaceURI, "ellipse");
+      ring.setAttribute("rx", 22 + 10 * Math.cos(a));
+      ring.setAttribute("ry", 51 - 13 * Math.sin(a));
+      ring.setAttribute("transform", `translate(${55 + t * 190} ${95 + 26 * Math.sin(a)}) rotate(${42 * Math.cos(a)})`);
+      if (Math.abs(i - accent) <= 4) ring.setAttribute("stroke", "var(--accent)");
+      plot.append(ring);
+    }
+  }
   if (document.referrer) {
     const last = new URL(document.referrer);
     if (last.origin === location.origin && last.pathname === "/" &&
@@ -27,10 +53,12 @@
   const toc = document.querySelector(".toc");
   const details = toc.querySelector("details");
   const toggle = document.querySelector("#toc-toggle");
+  document.querySelector(".header-tools").prepend(toggle);
   const links = [...toc.querySelectorAll("a")];
   const headings = links.map(link => document.getElementById(link.hash.slice(1)));
   const progress = document.querySelector("#reading-progress");
-  const mobile = matchMedia("(max-width: 680px)");
+  const percent = document.querySelector(".read-percent");
+  const mobile = matchMedia("(max-width: 860px)");
   const resume = document.querySelector("#resume");
   const storageKey = "reading:" + location.pathname;
   let lastHeading;
@@ -94,7 +122,10 @@
   }
   function track() {
     const total = Math.max(1, content.offsetTop + content.offsetHeight - innerHeight);
-    progress.style.transform = "scaleX(" + Math.min(1, scrollY / total) + ")";
+    const portion = Math.max(0, Math.min(1, scrollY / total));
+    progress.style.transform = "scaleX(" + portion + ")";
+    const label = Math.round(portion * 100) + "%";
+    if (percent && percent.textContent !== label) percent.textContent = label;
     toggle.hidden = !mobile.matches || scrollY < 250;
     if (toggle.hidden && toc.classList.contains("floating")) closePanel();
     const active = headings.findLastIndex(h => h.getBoundingClientRect().top <= 110);
