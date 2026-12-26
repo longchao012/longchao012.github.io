@@ -135,7 +135,7 @@ def page(title, description, url, content):
       <a href="/#notes"{' aria-current="page"' if url.startswith('/notes/') else ''}>技术笔记</a>
       <a href="/lab/"{active('/lab/')}>实验室</a>
       <a href="{SIMULATOR}"{active(SIMULATOR)}>沟通模拟器</a>
-      <a href="/trending/"{active('/trending/')}>涨星日报</a>
+      <a href="/trending/"{active('/trending/')}>涨星周报</a>
       <a href="/#about">关于</a>
       <a class="menu-source" href="{REPO}">GitHub {icon('external')}</a>
     </nav>
@@ -374,7 +374,7 @@ def build():
     shutil.copytree(ROOT / "site", OUT, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("._*", ".DS_Store"))
     issue = json.loads(trending.SNAPSHOT.read_text())
-    write_file("trending/index.html", page(f"GitHub 涨星日报 · {issue['date']} · Longchao", issue["headline"],
+    write_file("trending/index.html", page(f"GitHub 涨星周报 · {issue['date']} · Longchao", issue["headline"],
                "/trending/", trending.report()))
     write_file("index.html", page("Longchao 技术笔记", "企业 AI 落地、FDE 和 Agent 工程的个人技术笔记。", "/", homepage()))
     originals = articles()

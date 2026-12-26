@@ -1,4 +1,4 @@
-"""Publish a reviewed github-trending-daily report inside the site layout."""
+"""Publish a weekly digest from reviewed github-trending-daily snapshots."""
 from datetime import date, timedelta
 from html import escape
 from pathlib import Path
@@ -67,22 +67,24 @@ def import_issue(folder):
     picks = brief["picks"]
     if len(picks) != 3 or len({pick[1] for pick in picks}) != 3:
         raise ValueError("Choose three distinct projects")
-    periods = {"daily": "日榜", "weekly": "周榜", "monthly": "月榜"}
-    tabs = {"today": "今日精选", **periods, "recent": "新建项目", "video": "视频专题", "relay": "模型服务"}
+    periods = {"weekly": "周榜", "daily": "日榜", "monthly": "月榜"}
+    tabs = {"today": "本周精选", **periods, "recent": "新建项目", "video": "视频专题", "relay": "模型服务"}
     links = "".join(f'<a href="#{key}">{label}</a>' for key, label in tabs.items())
     parts = [f"""<header class="rain-banner">
       <canvas aria-hidden="true"></canvas>
       <div class="trend-width shell">
         <div class="digest-title"><time datetime="{metrics['date']}">{metrics['date']}</time>
-        <h1>GitHub <span>涨星日报</span></h1></div>
+        <h1>GitHub <span>涨星周报</span></h1></div>
         {orbital_plate()}
       </div>
     </header>
-    <nav class="trend-nav" aria-label="日报章节"><div class="trend-width shell">{links}</div></nav>
+    <nav class="trend-nav" aria-label="周报章节"><div class="trend-width shell">{links}</div></nav>
     <div class="trend-width shell">
     <section id="today"><h2>{escape(brief["headline"])}</h2>
       <p>{escape(brief["lede"])}</p><div class="picks">"""]
     for period, repo, title, description in picks:
+        if period != "weekly":
+            raise ValueError("Weekly highlights must come from the weekly board")
         if projects[repo].get("reference_only"):
             raise ValueError("Sensitive project in highlights")
         row = next(row for row in current[period] if row["repo"] == repo)
@@ -93,9 +95,10 @@ def import_issue(folder):
           <div class="signature">{repo_link(repo, projects[repo])}</div>
         </article>""")
     parts.append('</div></section>')
+    windows = {"weekly": "近 7 天", "daily": "近 24 小时", "monthly": "近 30 天"}
     for period, label in periods.items():
         rows = [(r["repo"], projects[r["repo"]]["tagline"], f'+{r["gain"]:,} ★') for r in current[period]]
-        parts.append(panel(period, label, "按新增 Star 排序", rows, projects))
+        parts.append(panel(period, label, f"{windows[period]} · 按新增 Star 排序 · 每周一更新", rows, projects))
 
     day = date.fromisoformat(metrics["date"])
     recent = []
@@ -129,7 +132,7 @@ def panel(key, title, note, rows, projects, link=True):
     for repo, description, value in rows:
         name = repo_link(repo, projects.get(repo, {})) if link else f"<b>{escape(repo)}</b>"
         items.append(f'<li><div>{name}<p>{escape(description)}</p></div><span>{escape(value)}</span></li>')
-    listing = "<ol>" + "\n".join(items) + "</ol>" if items else "<p>今天没有符合条件的项目。</p>"
+    listing = "<ol>" + "\n".join(items) + "</ol>" if items else "<p>本次没有符合条件的项目。</p>"
     return f'<section id="{key}"><h2>{title}</h2><p>{escape(note)}</p>{listing}</section>'
 
 
